@@ -627,9 +627,7 @@ class _Label extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    height: 28,
-    padding: const EdgeInsets.symmetric(horizontal: 12),
-    alignment: Alignment.center,
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
     decoration: BoxDecoration(color: zacht(accent), borderRadius: BorderRadius.circular(14)),
     child: Text(
       tekst,

@@ -525,14 +525,22 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
                             child: TextField(
                               controller: r.hoeveel,
                               style: TextStyle(fontWeight: FontWeight.w600, color: accent),
-                              decoration: const InputDecoration(isDense: true, hintText: '200 g'),
+                              decoration: const InputDecoration(
+                                isDense: true,
+                                hintText: '200 g',
+                                contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                              ),
                             ),
                           ),
                           const SizedBox(width: 6),
                           Expanded(
                             child: TextField(
                               controller: r.naam,
-                              decoration: const InputDecoration(isDense: true, hintText: 'Ingrediënt'),
+                              decoration: const InputDecoration(
+                                isDense: true,
+                                hintText: 'Ingrediënt',
+                                contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                              ),
                             ),
                           ),
                           IconButton(
