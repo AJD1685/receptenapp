@@ -120,5 +120,6 @@ void main() {
       expect(categorieSvg.containsKey(c.id), isTrue, reason: c.id);
     }
     expect(categorieSvg.containsKey('alle'), isTrue);
+    expect(categorieSvg.containsKey('standaard'), isTrue, reason: 'gekruist bestek voor nieuwe categorieën');
   });
 }

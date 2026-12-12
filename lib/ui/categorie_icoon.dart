@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'categorie_svg.dart';
 
 /// Getekend categorie-plaatje in vijf tinten van de accentkleur.
-/// Onbekende (zelf toegevoegde) categorieën krijgen het bord met bestek.
+/// Zelf toegevoegde categorieën krijgen gekruist bestek.
 class CategorieIcoon extends StatelessWidget {
   const CategorieIcoon({super.key, required this.categorieId, required this.accent, this.grootte = 66});
 
@@ -17,7 +17,7 @@ class CategorieIcoon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tekening = categorieSvg[categorieId] ?? categorieSvg['hoofdgerecht']!;
+    final tekening = categorieSvg[categorieId] ?? categorieSvg['standaard']!;
     final kleuren = {
       'm': accent,
       'd': Color.lerp(accent, const Color(0xFF000000), 0.28)!,
