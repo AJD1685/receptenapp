@@ -7,18 +7,20 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:sembast/sembast.dart';
 
+import 'data/backup.dart';
 import 'data/models.dart';
 import 'data/repositories.dart';
 import 'data/seed.dart';
 import 'theme.dart';
 
 class AppState extends ChangeNotifier {
-  AppState(Database db)
-    : _recepten = RecipeRepository(db),
-      _categorieen = CategoryRepository(db),
-      _instellingen = SettingsRepository(db),
-      _fotoOpslag = PhotoRepository(db);
+  AppState(this._db)
+    : _recepten = RecipeRepository(_db),
+      _categorieen = CategoryRepository(_db),
+      _instellingen = SettingsRepository(_db),
+      _fotoOpslag = PhotoRepository(_db);
 
+  final Database _db;
   final RecipeRepository _recepten;
   final CategoryRepository _categorieen;
   final SettingsRepository _instellingen;
@@ -27,6 +29,7 @@ class AppState extends ChangeNotifier {
   List<Recipe> recepten = [];
   List<Category> categorieen = [];
   int accentIndex = 0;
+  DateTime? laatsteBackup;
 
   /// Foto per recept-id.
   Map<String, Uint8List> fotos = {};
@@ -79,6 +82,7 @@ class AppState extends ChangeNotifier {
     recepten.sort((a, b) => a.naam.toLowerCase().compareTo(b.naam.toLowerCase()));
     final index = await _instellingen.accentIndex();
     accentIndex = index.clamp(0, accentKleuren.length - 1);
+    laatsteBackup = await _instellingen.laatsteBackup();
     notifyListeners();
   }
 
@@ -119,6 +123,93 @@ class AppState extends ChangeNotifier {
       fotos = {...fotos, receptId: bytes};
     }
     notifyListeners();
+  }
+
+  // ---- Categorieën beheren ----
+
+  int _volgendeVolgorde(String? parentId) {
+    var max = -1;
+    for (final c in categorieen) {
+      if (c.parentId == parentId && c.volgorde > max) max = c.volgorde;
+    }
+    return max + 1;
+  }
+
+  void _sorteerCategorieen() => categorieen.sort((a, b) => a.volgorde.compareTo(b.volgorde));
+
+  /// Voegt een (sub)categorie toe en geeft die terug.
+  Future<Category> voegCategorieToe(String naam, {String? parentId}) async {
+    final c = Category(id: nieuweId(), naam: naam.trim(), parentId: parentId, volgorde: _volgendeVolgorde(parentId));
+    await _categorieen.save(c);
+    categorieen = [...categorieen, c];
+    _sorteerCategorieen();
+    notifyListeners();
+    return c;
+  }
+
+  Future<void> hernoemCategorie(String id, String naam) async {
+    final c = categorie(id);
+    if (c == null) return;
+    final nieuw = c.copyWith(naam: naam.trim());
+    await _categorieen.save(nieuw);
+    categorieen = [for (final x in categorieen) x.id == id ? nieuw : x];
+    notifyListeners();
+  }
+
+  /// Zet de categorieën (alle met dezelfde bovencategorie) in de gegeven volgorde.
+  Future<void> herschikCategorieen(List<String> ids) async {
+    final nieuw = <Category>[
+      for (var i = 0; i < ids.length; i++)
+        if (categorie(ids[i]) case final c?) c.copyWith(volgorde: i),
+    ];
+    await _categorieen.saveAll(nieuw);
+    final perId = {for (final c in nieuw) c.id: c};
+    categorieen = [for (final c in categorieen) perId[c.id] ?? c];
+    _sorteerCategorieen();
+    notifyListeners();
+  }
+
+  /// Aantal recepten dat onder deze (sub)categorie valt.
+  int aantalRecepten(String categorieId) =>
+      recepten.where((r) => r.categorieId == categorieId || r.subcategorieId == categorieId).length;
+
+  /// Verwijdert een categorie met haar subcategorieën. Recepten erin gaan naar
+  /// [verplaatsNaar]; bij een subcategorie blijven ze in de hoofdcategorie.
+  Future<void> verwijderCategorie(String id, {String? verplaatsNaar}) async {
+    final c = categorie(id);
+    if (c == null) return;
+    final weg = {id, for (final s in subcategorieenVan(id)) s.id};
+    for (final r in [...recepten]) {
+      if (c.isHoofdcategorie && r.categorieId == id) {
+        if (verplaatsNaar == null) throw StateError('Kies waar de recepten heen moeten.');
+        await bewaar(r.verplaatst(verplaatsNaar, null));
+      } else if (!c.isHoofdcategorie && r.subcategorieId == id) {
+        await bewaar(r.verplaatst(r.categorieId, null));
+      }
+    }
+    for (final w in weg) {
+      await _categorieen.delete(w);
+    }
+    categorieen = [
+      for (final x in categorieen)
+        if (!weg.contains(x.id)) x,
+    ];
+    notifyListeners();
+  }
+
+  // ---- Back-up ----
+
+  Future<String> maakBackupTekst() => maakBackup(_db);
+
+  Future<void> backupGemaakt() async {
+    laatsteBackup = DateTime.now();
+    await _instellingen.setLaatsteBackup(laatsteBackup!);
+    notifyListeners();
+  }
+
+  Future<void> zetTerug(BackupInhoud inhoud, {required bool vervangen}) async {
+    await zetBackupTerug(_db, inhoud, vervangen: vervangen);
+    await laad();
   }
 
   /// Voegt de voorbeeldrecepten toe; geeft het aantal nieuw toegevoegde terug.

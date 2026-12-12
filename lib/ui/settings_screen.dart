@@ -3,6 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../app_state.dart';
 import '../theme.dart';
+import 'backup_acties.dart';
+import 'categories_screen.dart';
+import 'recipe_detail_screen.dart' show datumTekst;
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -52,19 +55,59 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 6),
           Text(accentKleuren[state.accentIndex].naam, style: const TextStyle(color: gedempt)),
           const _Kop('Categorieën'),
-          const Text('Toevoegen en verwijderen komt in fase 3.', style: TextStyle(color: gedempt, fontSize: 13)),
-          const SizedBox(height: 8),
-          for (final c in state.hoofdcategorieen) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Text(c.naam, style: const TextStyle(fontWeight: FontWeight.w600)),
-            ),
-            for (final s in state.subcategorieenVan(c.id))
-              Padding(
-                padding: const EdgeInsets.only(left: 16, bottom: 4),
-                child: Text('· ${s.naam}', style: const TextStyle(color: gedempt)),
+          _Tegel(
+            icoon: Icons.category_outlined,
+            titel: 'Categorieën beheren',
+            ondertitel:
+                '${state.hoofdcategorieen.length} categorieën, '
+                '${state.categorieen.length - state.hoofdcategorieen.length} subcategorieën',
+            accent: accent,
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CategoriesScreen())),
+          ),
+          const _Kop('Back-up'),
+          Text(
+            state.laatsteBackup == null
+                ? 'Je hebt nog geen back-up gemaakt.'
+                : 'Laatste back-up: ${datumTekst(state.laatsteBackup!)} om ${_tijd(state.laatsteBackup!)}.',
+            style: const TextStyle(color: gedempt, fontSize: 13.5),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Eén bestand met al je recepten, foto’s, categorieën en instellingen. '
+            'Bewaar het bijvoorbeeld in OneDrive, in de map Back-ups recepten.',
+            style: TextStyle(color: gedempt, fontSize: 13.5),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: accent,
+                    minimumSize: const Size.fromHeight(48),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  icon: const Icon(Icons.save_alt),
+                  label: const Text('Back-up maken'),
+                  onPressed: () => maakBackupBestand(context, state),
+                ),
               ),
-          ],
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: accent,
+                    side: BorderSide(color: accent),
+                    minimumSize: const Size.fromHeight(48),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  icon: const Icon(Icons.settings_backup_restore),
+                  label: const Text('Terugzetten'),
+                  onPressed: () => zetBackupBestandTerug(context, state),
+                ),
+              ),
+            ],
+          ),
           const _Kop('Testen'),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
@@ -87,7 +130,7 @@ class SettingsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           const Center(
-            child: Text('Recepten · versie 0.2.0 (fase 2)', style: TextStyle(color: gedempt, fontSize: 12)),
+            child: Text('Recepten · versie 0.3.0 (fase 3)', style: TextStyle(color: gedempt, fontSize: 12)),
           ),
         ],
       ),
@@ -103,5 +146,44 @@ class _Kop extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 20, bottom: 10),
     child: Text(tekst, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+  );
+}
+
+String _tijd(DateTime d) => '${d.hour}:${'${d.minute}'.padLeft(2, '0')}';
+
+class _Tegel extends StatelessWidget {
+  const _Tegel({
+    required this.icoon,
+    required this.titel,
+    required this.ondertitel,
+    required this.accent,
+    required this.onTap,
+  });
+  final IconData icoon;
+  final String titel;
+  final String ondertitel;
+  final Color accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+      side: const BorderSide(color: lijn),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: ListTile(
+      onTap: onTap,
+      leading: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(color: zacht(accent), borderRadius: BorderRadius.circular(10)),
+        child: Icon(icoon, color: accent),
+      ),
+      title: Text(titel, style: const TextStyle(fontWeight: FontWeight.w600)),
+      subtitle: Text(ondertitel, style: const TextStyle(color: gedempt, fontSize: 13)),
+      trailing: const Icon(Icons.chevron_right, color: gedempt),
+    ),
   );
 }

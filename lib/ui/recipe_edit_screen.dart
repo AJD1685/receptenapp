@@ -265,7 +265,7 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
           FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Toevoegen')),
         ],
       ),
-    ).whenComplete(c.dispose);
+    );
   }
 
   Future<void> _verwijder() async {

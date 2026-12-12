@@ -156,4 +156,28 @@ void main() {
     expect(find.text('Categorieën'), findsNothing, reason: 'zoekresultaten blijven staan');
     expect(find.text('Pasta puttanesca'), findsNothing);
   });
+
+  testWidgets('categorie toevoegen via Instellingen verschijnt op het beginscherm', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(420, 2400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await _start(tester);
+    await tester.tap(find.text('Instellingen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Je hebt nog geen back-up gemaakt.'), findsOneWidget);
+    await tester.tap(find.text('Categorieën beheren'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Categorie'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Slowcooker');
+    await tester.tap(find.text('Bewaren'));
+    await tester.pumpAndSettle();
+    expect(find.text('Deze naam bestaat al'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Bakken');
+    await tester.tap(find.text('Bewaren'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bakken'), findsOneWidget);
+    await tester.tap(find.text('Start'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bakken'), findsOneWidget);
+  });
 }

@@ -40,6 +40,17 @@ class CategoryRepository {
     return [for (final r in records) Category.fromJson(r.key, r.value)];
   }
 
+  Future<void> save(Category c) => _categorieen.record(c.id).put(_db, c.toJson());
+
+  Future<void> delete(String id) => _categorieen.record(id).delete(_db);
+
+  /// Bewaart meerdere categorieën in één keer (bijv. na herschikken).
+  Future<void> saveAll(Iterable<Category> lijst) => _db.transaction((txn) async {
+    for (final c in lijst) {
+      await _categorieen.record(c.id).put(txn, c.toJson());
+    }
+  });
+
   /// Zet de standaardcategorieën klaar bij de allereerste start.
   Future<void> seedIfEmpty() async {
     if (await _categorieen.count(_db) > 0) return;
@@ -58,6 +69,12 @@ class SettingsRepository {
   Future<int> accentIndex() async => (await _instellingen.record('accent').get(_db) as int?) ?? 0;
 
   Future<void> setAccentIndex(int index) => _instellingen.record('accent').put(_db, index);
+
+  Future<DateTime?> laatsteBackup() async =>
+      DateTime.tryParse(await _instellingen.record('laatsteBackup').get(_db) as String? ?? '');
+
+  Future<void> setLaatsteBackup(DateTime moment) =>
+      _instellingen.record('laatsteBackup').put(_db, moment.toIso8601String());
 }
 
 class PhotoRepository {
@@ -73,3 +90,11 @@ class PhotoRepository {
 
   Future<void> delete(String receptId) => _fotos.record(receptId).delete(_db);
 }
+
+/// De stores die in een back-up gaan.
+final backupStores = <String, StoreRef<String, Object?>>{
+  'recepten': StoreRef<String, Object?>('recepten'),
+  'categorieen': StoreRef<String, Object?>('categorieen'),
+  'fotos': StoreRef<String, Object?>('fotos'),
+  'instellingen': StoreRef<String, Object?>('instellingen'),
+};

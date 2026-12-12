@@ -78,6 +78,27 @@ class Recipe {
   /// Totale bereidingstijd: snijden + koken + bakken, in minuten.
   int get totaleTijd => tijdSnijden + tijdKoken + tijdBakken;
 
+  /// Hetzelfde recept in een andere (sub)categorie.
+  Recipe verplaatst(String categorieId, String? subcategorieId) => Recipe(
+    id: id,
+    naam: naam,
+    categorieId: categorieId,
+    subcategorieId: subcategorieId,
+    personen: personen,
+    tijdSnijden: tijdSnijden,
+    tijdKoken: tijdKoken,
+    tijdBakken: tijdBakken,
+    ingredienten: ingredienten,
+    stappen: stappen,
+    lekkerErbij: lekkerErbij,
+    bron: bron,
+    fotoPad: fotoPad,
+    favoriet: favoriet,
+    voeding: voeding,
+    aangemaakt: aangemaakt,
+    gewijzigd: DateTime.now(),
+  );
+
   Recipe copyWith({bool? favoriet, String? lekkerErbij}) => Recipe(
     id: id,
     naam: naam,
@@ -150,6 +171,9 @@ class Category {
   /// Hoofdcategorie waar dit een subcategorie van is; null = hoofdcategorie.
   final String? parentId;
   final int volgorde;
+
+  Category copyWith({String? naam, int? volgorde}) =>
+      Category(id: id, naam: naam ?? this.naam, parentId: parentId, volgorde: volgorde ?? this.volgorde);
 
   bool get isHoofdcategorie => parentId == null;
 
