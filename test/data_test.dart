@@ -3,6 +3,7 @@ import 'package:receptenapp/app_state.dart';
 import 'package:receptenapp/data/models.dart';
 import 'package:receptenapp/data/seed.dart';
 import 'package:receptenapp/theme.dart';
+import 'package:receptenapp/ui/categorie_svg.dart';
 import 'package:sembast/sembast_memory.dart';
 
 Future<AppState> nieuweState([String naam = 'test.db']) async {
@@ -112,5 +113,12 @@ void main() {
     expect(tijdTekst(15), '15 min');
     expect(tijdTekst(90), '1 uur 30 min');
     expect(tijdTekst(480), '8 uur');
+  });
+
+  test('elke hoofdcategorie en Alle heeft een eigen plaatje', () {
+    for (final c in standaardCategorieen.where((c) => c.isHoofdcategorie)) {
+      expect(categorieSvg.containsKey(c.id), isTrue, reason: c.id);
+    }
+    expect(categorieSvg.containsKey('alle'), isTrue);
   });
 }

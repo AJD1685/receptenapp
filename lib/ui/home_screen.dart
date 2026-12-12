@@ -4,19 +4,9 @@ import 'package:provider/provider.dart';
 import '../app_state.dart';
 import '../data/models.dart';
 import '../theme.dart';
+import 'categorie_icoon.dart';
 import 'category_screen.dart';
 import 'recipe_widgets.dart';
-
-const _categorieIconen = <String, IconData>{
-  'hoofdgerecht': Icons.dinner_dining,
-  'slowcooker': Icons.soup_kitchen,
-  'ontbijt': Icons.free_breakfast,
-  'lunch': Icons.lunch_dining,
-  'salades': Icons.eco,
-  'soepen': Icons.ramen_dining,
-  'nagerecht': Icons.icecream,
-  'snacks': Icons.cookie,
-};
 
 /// De keuzes onder het plusje, met de fase waarin ze werken.
 const _toevoegMenu = <(String, IconData, String)>[
@@ -136,7 +126,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisCount: 3,
                 mainAxisSpacing: 10,
                 crossAxisSpacing: 10,
-                childAspectRatio: 0.95,
+                childAspectRatio: 0.85,
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 children: [
@@ -144,14 +134,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     _CategorieTegel(
                       naam: c.naam,
                       aantal: state.receptenIn(c.id).length,
-                      icoon: _categorieIconen[c.id] ?? Icons.restaurant,
+                      categorieId: c.id,
                       accent: accent,
                       onTap: () => _open(c),
                     ),
                   _CategorieTegel(
                     naam: 'Alle',
                     aantal: state.recepten.length,
-                    icoon: Icons.menu_book,
+                    categorieId: 'alle',
                     accent: accent,
                     gevuld: true,
                     onTap: () => _open(null),
@@ -173,7 +163,7 @@ class _CategorieTegel extends StatelessWidget {
   const _CategorieTegel({
     required this.naam,
     required this.aantal,
-    required this.icoon,
+    required this.categorieId,
     required this.accent,
     required this.onTap,
     this.gevuld = false,
@@ -181,7 +171,7 @@ class _CategorieTegel extends StatelessWidget {
 
   final String naam;
   final int aantal;
-  final IconData icoon;
+  final String categorieId;
   final Color accent;
   final VoidCallback onTap;
   final bool gevuld;
@@ -189,29 +179,39 @@ class _CategorieTegel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: gevuld ? accent : zacht(accent),
-      borderRadius: BorderRadius.circular(14),
+      color: gevuld ? accent : tegelKleur(accent),
+      borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Column(
           children: [
             Expanded(
-              child: Center(child: Icon(icoon, size: 34, color: gevuld ? Colors.white : accent)),
+              child: Center(
+                child: LayoutBuilder(
+                  builder: (_, maat) => CategorieIcoon(
+                    categorieId: categorieId,
+                    accent: accent,
+                    grootte: (maat.maxHeight - 8).clamp(40, 66).toDouble(),
+                  ),
+                ),
+              ),
             ),
             Container(
               height: 36,
               color: accent,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 9),
               child: Row(
                 children: [
                   Expanded(
                     child: Text(naam,
+                        softWrap: false,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)),
                   ),
-                  Text('$aantal', style: const TextStyle(color: Colors.white, fontSize: 12.5)),
+                  const SizedBox(width: 6),
+                  Text('$aantal', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)),
                 ],
               ),
             ),
