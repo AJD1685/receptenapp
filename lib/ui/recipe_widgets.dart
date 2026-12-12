@@ -39,7 +39,7 @@ class RecipeTile extends StatelessWidget {
             padding: const EdgeInsets.all(10),
             child: Row(
               children: [
-                _Miniatuur(recept: recept, accent: accent, foto: state.foto(recept.id)),
+                ReceptMiniatuur(recept: recept, accent: accent, foto: state.foto(recept.id)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -84,24 +84,25 @@ class RecipeList extends StatelessWidget {
 }
 
 /// Fotootje van het recept, of het plaatje van de categorie.
-class _Miniatuur extends StatelessWidget {
-  const _Miniatuur({required this.recept, required this.accent, required this.foto});
+class ReceptMiniatuur extends StatelessWidget {
+  const ReceptMiniatuur({super.key, required this.recept, required this.accent, required this.foto, this.grootte = 56});
   final Recipe recept;
   final Color accent;
   final Uint8List? foto;
+  final double grootte;
 
   @override
   Widget build(BuildContext context) {
     final dpr = MediaQuery.devicePixelRatioOf(context);
     return Container(
-      width: 56,
-      height: 56,
+      width: grootte,
+      height: grootte,
       decoration: BoxDecoration(color: tegelKleur(accent), borderRadius: BorderRadius.circular(12)),
       clipBehavior: Clip.antiAlias,
       child: foto != null
-          ? Image.memory(foto!, fit: BoxFit.cover, cacheWidth: (56 * dpr).round(), gaplessPlayback: true)
+          ? Image.memory(foto!, fit: BoxFit.cover, cacheWidth: (grootte * dpr).round(), gaplessPlayback: true)
           : Center(
-              child: CategorieIcoon(categorieId: recept.categorieId, accent: accent, grootte: 40),
+              child: CategorieIcoon(categorieId: recept.categorieId, accent: accent, grootte: grootte * 0.7),
             ),
     );
   }

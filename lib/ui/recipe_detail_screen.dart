@@ -10,6 +10,7 @@ import '../data/hoeveelheid.dart';
 import '../data/models.dart';
 import '../theme.dart';
 import 'categorie_icoon.dart';
+import 'planner_screen.dart';
 import 'recipe_edit_screen.dart';
 
 /// Labels en eenheden van de voedingswaarden, in vaste volgorde.
@@ -68,6 +69,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     super.initState();
     _state = context.read<AppState>();
     _scroll.addListener(_volgScroll);
+    _scroll.addListener(_volgKop);
     // Scherm aan laten tijdens het koken.
     WakelockPlus.enable().catchError((_) {});
   }
@@ -81,6 +83,15 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     super.dispose();
   }
 
+  bool _kopWeg = false;
+
+  /// Is de foto voorbij? Dan een witte balk achter de statusbalk, zodat de tekst
+  /// niet onder de klok en meldingen door schuift.
+  void _volgKop() {
+    final weg = _scroll.offset > 270 - MediaQuery.paddingOf(context).top - 24;
+    if (weg != _kopWeg) setState(() => _kopWeg = weg);
+  }
+
   void _volgScroll() {
     final box = _bereidingKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.attached) return;
@@ -89,11 +100,16 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     if (bij != _bijBereiding) setState(() => _bijBereiding = bij);
   }
 
+  /// Scrolt zo dat het kopje net onder de statusbalk (klok, meldingen) staat.
   void _ga(GlobalKey key) {
-    final c = key.currentContext;
-    if (c != null) {
-      Scrollable.ensureVisible(c, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic);
-    }
+    final box = key.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !_scroll.hasClients) return;
+    final boven = MediaQuery.paddingOf(context).top + 12;
+    final doel = (_scroll.offset + box.localToGlobal(Offset.zero).dy - boven).clamp(
+      0.0,
+      _scroll.position.maxScrollExtent,
+    );
+    _scroll.animateTo(doel, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic);
   }
 
   void _erbijGewijzigd(String _) {
@@ -231,6 +247,12 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                               kleur: recept.favoriet ? accent : null,
                               tip: recept.favoriet ? 'Geen favoriet meer' : 'Favoriet',
                               onTap: () => state.bewaar(recept.copyWith(favoriet: !recept.favoriet)),
+                            ),
+                            const SizedBox(width: 8),
+                            _RondeKnop(
+                              icoon: Icons.calendar_month_outlined,
+                              tip: 'In weekplanner zetten',
+                              onTap: () => zetReceptInPlanner(context, recept),
                             ),
                             const SizedBox(width: 8),
                             _RondeKnop(icoon: Icons.share_outlined, tip: 'Delen', onTap: () => _deel(recept, personen)),
@@ -519,6 +541,20 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                 ),
               ),
             ],
+          ),
+          // Witte balk achter de statusbalk zodra de foto uit beeld is
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: MediaQuery.paddingOf(context).top,
+            child: IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: _kopWeg ? 1 : 0,
+                duration: const Duration(milliseconds: 150),
+                child: const ColoredBox(color: Colors.white),
+              ),
+            ),
           ),
           // Zwevende knoppen naar Ingrediënten en Bereiding
           Positioned(

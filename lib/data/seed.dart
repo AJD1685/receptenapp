@@ -11,7 +11,7 @@ const standaardCategorieen = <Category>[
   Category(id: 'salades', naam: 'Salades', volgorde: 4),
   Category(id: 'soepen', naam: 'Soepen', volgorde: 5),
   Category(id: 'nagerecht', naam: 'Nagerecht', volgorde: 6),
-  Category(id: 'snacks', naam: 'Snacks', volgorde: 7),
+  Category(id: 'snacks', naam: 'Hapjes', volgorde: 7),
   Category(id: 'hoofdgerecht-pasta', naam: 'Pasta', parentId: 'hoofdgerecht', volgorde: 10),
   Category(id: 'hoofdgerecht-rijst', naam: 'Rijstgerecht', parentId: 'hoofdgerecht', volgorde: 11),
   Category(id: 'hoofdgerecht-aardappel', naam: 'Aardappelgerecht', parentId: 'hoofdgerecht', volgorde: 12),

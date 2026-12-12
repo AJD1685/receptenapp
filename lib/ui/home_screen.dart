@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../app_state.dart';
 import '../data/models.dart';
 import '../theme.dart';
+import 'recipe_detail_screen.dart' show datumTekst;
+import 'backup_acties.dart';
 import 'categorie_icoon.dart';
 import 'category_screen.dart';
 import 'recipe_edit_screen.dart';
@@ -128,6 +130,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 10),
               RecipeList(recepten: state.zoek(term), leegTekst: 'Geen recepten gevonden.'),
             ] else ...[
+              if (state.backupHerinnering) _BackupHerinnering(state: state),
               const Text('Categorieën', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               const SizedBox(height: 10),
               GridView.count(
@@ -229,6 +232,60 @@ class _CategorieTegel extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Herinnering om een back-up te maken (als die niet automatisch gaat).
+class _BackupHerinnering extends StatelessWidget {
+  const _BackupHerinnering({required this.state});
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = state.accent;
+    final laatste = state.laatsteBackup;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.fromLTRB(14, 12, 8, 4),
+      decoration: BoxDecoration(color: zacht(accent), borderRadius: BorderRadius.circular(16)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.cloud_upload_outlined, color: accent),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Tijd voor een back-up', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                    const SizedBox(height: 2),
+                    Text(
+                      laatste == null
+                          ? 'Bewaar je recepten veilig, bijvoorbeeld in Bestanden of OneDrive.'
+                          : 'Je laatste back-up is van ${datumTekst(laatste)}.',
+                      style: const TextStyle(fontSize: 13.5, color: inkt),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(onPressed: state.herinnerLater, child: const Text('Later')),
+              TextButton(
+                onPressed: () => maakBackupBestand(context, state),
+                child: const Text('Nu maken', style: TextStyle(fontWeight: FontWeight.w700)),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

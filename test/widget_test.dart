@@ -22,12 +22,14 @@ Future<AppState> _start(WidgetTester tester) async {
 void main() {
   testWidgets('beginscherm toont titel, zoekveld en categorieën', (tester) async {
     await _start(tester);
-    expect(find.text('Recepten'), findsNWidgets(2), reason: 'titel en tabblad');
+    expect(find.text('Recepten'), findsOneWidget);
+    expect(find.text('Hapjes'), findsOneWidget);
+    expect(find.bySemanticsLabel('Feedback of idee sturen'), findsOneWidget);
     expect(find.text('Categorieën'), findsOneWidget);
     expect(find.text('Hoofdgerecht'), findsOneWidget);
     expect(find.text('Slowcooker'), findsOneWidget);
     expect(find.text('Alle'), findsOneWidget);
-    for (final tab in ['Start', 'Recepten', 'Planner', 'Winkelen', 'Instellingen']) {
+    for (final tab in ['Start', 'Favorieten', 'Planner', 'Winkelen', 'Instellingen']) {
       expect(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)), findsOneWidget);
     }
   });
@@ -179,5 +181,41 @@ void main() {
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
     expect(find.text('Bakken'), findsOneWidget);
+  });
+
+  testWidgets('ster zetten: recept staat in Favorieten', (tester) async {
+    await openPuttanesca(tester);
+    await tester.tap(find.byTooltip('Favoriet'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Favorieten'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pasta puttanesca'), findsOneWidget);
+    expect(find.text('Nog geen favorieten'), findsNothing);
+  });
+
+  testWidgets('recept in de planner zetten via dagkeuze', (tester) async {
+    await openPuttanesca(tester);
+    await tester.tap(find.byTooltip('In weekplanner zetten'));
+    await tester.pumpAndSettle();
+    expect(find.text('Op welke dag?'), findsOneWidget);
+    await tester.tap(find.textContaining('Morgen', findRichText: true));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Pasta puttanesca staat op'), findsOneWidget);
+    await tester.tap(find.text('Planner'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pasta puttanesca'), findsOneWidget);
+    await tester.tap(find.byTooltip('Pasta puttanesca weghalen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pasta puttanesca'), findsNothing);
+  });
+
+  testWidgets('feedbackformulier opent en vraagt om een bericht', (tester) async {
+    await _start(tester);
+    await tester.tap(find.bySemanticsLabel('Feedback of idee sturen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Idee of opmerking?'), findsOneWidget);
+    await tester.tap(find.text('Versturen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Schrijf eerst je idee of opmerking'), findsOneWidget);
   });
 }

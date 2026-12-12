@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../app_state.dart';
 import '../data/backup.dart';
+import '../data/backup_map.dart';
 import '../theme.dart';
 import 'recipe_detail_screen.dart' show datumTekst;
 
@@ -20,11 +21,13 @@ Future<void> maakBackupBestand(BuildContext context, AppState state) async {
   try {
     final tekst = await state.maakBackupTekst();
     final nu = DateTime.now();
-    final naam = backupBestandsnaam(nu);
+    var naam = backupBestandsnaam(nu);
     final bytes = Uint8List.fromList(utf8.encode(tekst));
     final mobieleWebapp =
         kIsWeb && (defaultTargetPlatform == TargetPlatform.iOS || defaultTargetPlatform == TargetPlatform.android);
     if (mobieleWebapp) {
+      // Steeds dezelfde naam: dan vraagt iOS bij opslaan of de vorige vervangen mag worden.
+      naam = 'recepten-backup.json';
       // Webapp op iPhone/iPad (of Android-browser): het deelmenu, met o.a. "Bewaar in Bestanden".
       // Kan de browser geen bestanden delen, dan wordt het gewoon gedownload.
       final r = await SharePlus.instance.share(
@@ -120,4 +123,27 @@ Future<void> zetBackupBestandTerug(BuildContext context, AppState state) async {
   } catch (_) {
     if (context.mounted) _melding(context, 'Terugzetten is niet gelukt; er is niets veranderd.');
   }
+}
+
+/// Android: map kiezen voor de maandelijkse back-up en meteen de eerste maken.
+Future<void> kiesBackupMap(BuildContext context, AppState state) async {
+  try {
+    final map = await BackupMap.kies();
+    if (map == null) return;
+    final oud = state.backupMap;
+    await state.zetBackupMap(map, await BackupMap.naam(map));
+    if (oud != null && oud != map) await BackupMap.loslaten(oud);
+    await state.automatischeBackup(altijd: true);
+    if (context.mounted) {
+      _melding(context, 'Gelukt: elke maand komt er een back-up in ${state.backupMapNaam ?? 'deze map'}.');
+    }
+  } catch (_) {
+    if (context.mounted) _melding(context, 'In deze map kan de app niet schrijven. Kies een andere map.');
+  }
+}
+
+Future<void> stopAutomatischeBackup(BuildContext context, AppState state) async {
+  final map = state.backupMap;
+  await state.zetBackupMap(null, null);
+  if (map != null) await BackupMap.loslaten(map).catchError((_) {});
 }

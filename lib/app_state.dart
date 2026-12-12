@@ -2,12 +2,14 @@
 /// en elke wijziging direct bewaard in de database.
 library;
 
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:sembast/sembast.dart';
 
 import 'data/backup.dart';
+import 'data/backup_map.dart';
 import 'data/models.dart';
 import 'data/repositories.dart';
 import 'data/seed.dart';
@@ -18,18 +20,29 @@ class AppState extends ChangeNotifier {
     : _recepten = RecipeRepository(_db),
       _categorieen = CategoryRepository(_db),
       _instellingen = SettingsRepository(_db),
-      _fotoOpslag = PhotoRepository(_db);
+      _fotoOpslag = PhotoRepository(_db),
+      _plannerOpslag = PlannerRepository(_db);
 
   final Database _db;
   final RecipeRepository _recepten;
   final CategoryRepository _categorieen;
   final SettingsRepository _instellingen;
   final PhotoRepository _fotoOpslag;
+  final PlannerRepository _plannerOpslag;
 
   List<Recipe> recepten = [];
   List<Category> categorieen = [];
   int accentIndex = 0;
   DateTime? laatsteBackup;
+
+  /// Android: de map voor de maandelijkse back-up (null = niet ingesteld).
+  String? backupMap;
+  String? backupMapNaam;
+  DateTime? _eersteGebruik;
+  DateTime? _herinnerNa;
+
+  /// Weekplanner: per dag ("2026-12-12") de recept-id's.
+  Map<String, List<String>> planning = {};
 
   /// Foto per recept-id.
   Map<String, Uint8List> fotos = {};
@@ -83,7 +96,26 @@ class AppState extends ChangeNotifier {
     final index = await _instellingen.accentIndex();
     accentIndex = index.clamp(0, accentKleuren.length - 1);
     laatsteBackup = await _instellingen.laatsteBackup();
+    backupMap = await _instellingen.lees('backupMap') as String?;
+    backupMapNaam = await _instellingen.lees('backupMapNaam') as String?;
+    _herinnerNa = DateTime.tryParse(await _instellingen.lees('herinnerNa') as String? ?? '');
+    _eersteGebruik = DateTime.tryParse(await _instellingen.lees('eersteGebruik') as String? ?? '');
+    if (_eersteGebruik == null) {
+      _eersteGebruik = DateTime.now();
+      await _instellingen.schrijf('eersteGebruik', _eersteGebruik!.toIso8601String());
+    }
+    planning = await _plannerOpslag.all();
+    await _migreer();
     notifyListeners();
+  }
+
+  /// Kleine aanpassingen aan bestaande gegevens na een update (elk maar één keer).
+  Future<void> _migreer() async {
+    if (await _instellingen.lees('migratieHapjes') == null) {
+      final snacks = categorie('snacks');
+      if (snacks != null && snacks.naam == 'Snacks') await hernoemCategorie('snacks', 'Hapjes');
+      await _instellingen.schrijf('migratieHapjes', true);
+    }
   }
 
   Future<void> kiesAccent(int index) async {
@@ -106,6 +138,9 @@ class AppState extends ChangeNotifier {
     await _recepten.delete(id);
     await _fotoOpslag.delete(id);
     fotos.remove(id);
+    for (final dag in [...planning.keys]) {
+      if (planning[dag]!.contains(id)) await _zetDag(dag, [...planning[dag]!]..remove(id));
+    }
     recepten = [
       for (final r in recepten)
         if (r.id != id) r,
@@ -197,7 +232,72 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ---- Weekplanner ----
+
+  Future<void> _zetDag(String dag, List<String> ids) async {
+    await _plannerOpslag.zet(dag, ids);
+    planning = {...planning};
+    ids.isEmpty ? planning.remove(dag) : planning[dag] = ids;
+    notifyListeners();
+  }
+
+  /// De recepten die op [dag] gepland staan.
+  List<Recipe> geplandOp(DateTime dag) {
+    final perId = {for (final r in recepten) r.id: r};
+    return [for (final id in planning[dagSleutel(dag)] ?? const <String>[]) ?perId[id]];
+  }
+
+  Future<void> zetInPlanner(DateTime dag, String receptId) async {
+    final ids = [...?planning[dagSleutel(dag)]];
+    if (!ids.contains(receptId)) await _zetDag(dagSleutel(dag), [...ids, receptId]);
+  }
+
+  Future<void> haalUitPlanner(DateTime dag, String receptId) =>
+      _zetDag(dagSleutel(dag), [...?planning[dagSleutel(dag)]]..remove(receptId));
+
   // ---- Back-up ----
+
+  /// Herinnering om een back-up te maken: als er geen automatische back-up is en
+  /// de laatste meer dan een maand oud is (of nog nooit, na een week gebruik).
+  bool get backupHerinnering {
+    if (recepten.isEmpty || backupMap != null) return false;
+    final nu = DateTime.now();
+    if (_herinnerNa != null && nu.isBefore(_herinnerNa!)) return false;
+    final laatste = laatsteBackup;
+    if (laatste != null) return backupNodig(laatste, nu);
+    return _eersteGebruik != null && nu.difference(_eersteGebruik!).inDays >= 7;
+  }
+
+  /// "Later": een week niet meer herinneren.
+  Future<void> herinnerLater() async {
+    _herinnerNa = DateTime.now().add(const Duration(days: 7));
+    await _instellingen.schrijf('herinnerNa', _herinnerNa!.toIso8601String());
+    notifyListeners();
+  }
+
+  Future<void> zetBackupMap(String? map, String? naam) async {
+    backupMap = map;
+    backupMapNaam = naam;
+    await _instellingen.schrijf('backupMap', map);
+    await _instellingen.schrijf('backupMapNaam', naam);
+    notifyListeners();
+  }
+
+  /// Maakt de maandelijkse back-up in de gekozen map en ruimt oude op.
+  /// [altijd]: ook als de laatste nog geen maand oud is. Geeft true als er een is gemaakt.
+  Future<bool> automatischeBackup({bool altijd = false}) async {
+    final map = backupMap;
+    if (map == null || !automatischeBackupMogelijk) return false;
+    if (!altijd && !backupNodig(laatsteBackup, DateTime.now())) return false;
+    if (!await BackupMap.heeftToegang(map)) return false;
+    final tekst = await maakBackupTekst();
+    await BackupMap.schrijf(map, backupBestandsnaam(DateTime.now()), Uint8List.fromList(utf8.encode(tekst)));
+    for (final oud in oudeBackups(await BackupMap.bestanden(map))) {
+      await BackupMap.verwijder(map, oud);
+    }
+    await backupGemaakt();
+    return true;
+  }
 
   Future<String> maakBackupTekst() => maakBackup(_db);
 
@@ -232,3 +332,6 @@ String tijdTekst(int minuten) {
   final u = minuten ~/ 60, m = minuten % 60;
   return m == 0 ? '$u uur' : '$u uur $m min';
 }
+
+/// "2026-12-12"
+String dagSleutel(DateTime d) => '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';

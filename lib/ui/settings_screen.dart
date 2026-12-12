@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app_state.dart';
+import '../data/backup_map.dart';
 import '../theme.dart';
+import '../versie.dart';
 import 'backup_acties.dart';
 import 'categories_screen.dart';
 import 'recipe_detail_screen.dart' show datumTekst;
@@ -108,6 +110,26 @@ class SettingsScreen extends StatelessWidget {
               ),
             ],
           ),
+          if (automatischeBackupMogelijk) ...[
+            const SizedBox(height: 14),
+            _Tegel(
+              icoon: Icons.event_repeat,
+              titel: state.backupMap == null ? 'Elke maand automatisch' : 'Elke maand automatisch: aan',
+              ondertitel: state.backupMap == null
+                  ? 'Kies één keer een map; de laatste 2 back-ups blijven bewaard.'
+                  : 'In map ${state.backupMapNaam ?? '?'}. De laatste 2 blijven bewaard.',
+              accent: accent,
+              onTap: () => kiesBackupMap(context, state),
+            ),
+            if (state.backupMap != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => stopAutomatischeBackup(context, state),
+                  child: const Text('Automatische back-up uitzetten'),
+                ),
+              ),
+          ],
           const _Kop('Testen'),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
@@ -129,8 +151,8 @@ class SettingsScreen extends StatelessWidget {
             },
           ),
           const SizedBox(height: 24),
-          const Center(
-            child: Text('Recepten · versie 0.3.0 (fase 3)', style: TextStyle(color: gedempt, fontSize: 12)),
+          Center(
+            child: Text('Recepten · versie $appVersie', style: TextStyle(color: gedempt, fontSize: 12)),
           ),
         ],
       ),

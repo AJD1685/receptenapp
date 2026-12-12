@@ -1,8 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:provider/provider.dart';
+
+import '../app_state.dart';
+import 'favorites_screen.dart';
+import 'feedback.dart';
 import 'home_screen.dart';
 import 'placeholder_screen.dart';
-import 'recipes_screen.dart';
+import 'planner_screen.dart';
 import 'settings_screen.dart';
 
 /// Het hoofdscherm met de navigatiebalk onderin.
@@ -21,11 +26,31 @@ class _AppShellState extends State<AppShell> {
 
   static const _paginas = <Widget>[
     HomeScreen(),
-    RecipesScreen(),
-    PlaceholderScreen(titel: 'Weekplanner', icoon: Icons.calendar_month_outlined, fase: 'fase 5'),
+    FavoritesScreen(),
+    PlannerScreen(),
     PlaceholderScreen(titel: 'Boodschappen', icoon: Icons.checklist, fase: 'fase 5'),
     SettingsScreen(),
   ];
+
+  static const _namen = ['Start', 'Favorieten', 'Planner', 'Winkelen', 'Instellingen'];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maandelijkseBackup());
+  }
+
+  /// Android: één keer per maand stil een back-up in de gekozen map.
+  Future<void> _maandelijkseBackup() async {
+    try {
+      final gemaakt = await context.read<AppState>().automatischeBackup();
+      if (gemaakt && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Maandelijkse back-up gemaakt.')));
+      }
+    } catch (_) {
+      // Lukt het niet (map weg, geen toegang), dan zie je dat in Instellingen.
+    }
+  }
 
   void _kies(int index) {
     if (index == _tab) {
@@ -49,13 +74,24 @@ class _AppShellState extends State<AppShell> {
         }
       },
       child: Scaffold(
-        body: IndexedStack(
-          index: _tab,
+        body: Stack(
           children: [
-            for (var i = 0; i < _paginas.length; i++)
-              Navigator(
-                key: _navigators[i],
-                onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => _paginas[i]),
+            IndexedStack(
+              index: _tab,
+              children: [
+                for (var i = 0; i < _paginas.length; i++)
+                  Navigator(
+                    key: _navigators[i],
+                    onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => _paginas[i]),
+                  ),
+              ],
+            ),
+            // Feedback-lipje in de rechterkantlijn; weg zolang het toetsenbord open is.
+            if (MediaQuery.viewInsetsOf(context).bottom == 0)
+              Positioned(
+                right: 0,
+                top: MediaQuery.sizeOf(context).height * 0.42,
+                child: FeedbackLipje(pagina: _namen[_tab]),
               ),
           ],
         ),
@@ -64,11 +100,7 @@ class _AppShellState extends State<AppShell> {
           onDestinationSelected: _kies,
           destinations: const [
             NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Start'),
-            NavigationDestination(
-              icon: Icon(Icons.menu_book_outlined),
-              selectedIcon: Icon(Icons.menu_book),
-              label: 'Recepten',
-            ),
+            NavigationDestination(icon: Icon(Icons.star_border), selectedIcon: Icon(Icons.star), label: 'Favorieten'),
             NavigationDestination(
               icon: Icon(Icons.calendar_month_outlined),
               selectedIcon: Icon(Icons.calendar_month),

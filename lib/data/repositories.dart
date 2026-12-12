@@ -70,6 +70,11 @@ class SettingsRepository {
 
   Future<void> setAccentIndex(int index) => _instellingen.record('accent').put(_db, index);
 
+  Future<Object?> lees(String sleutel) => _instellingen.record(sleutel).get(_db);
+
+  Future<void> schrijf(String sleutel, Object? waarde) =>
+      waarde == null ? _instellingen.record(sleutel).delete(_db) : _instellingen.record(sleutel).put(_db, waarde);
+
   Future<DateTime?> laatsteBackup() async =>
       DateTime.tryParse(await _instellingen.record('laatsteBackup').get(_db) as String? ?? '');
 
@@ -97,4 +102,21 @@ final backupStores = <String, StoreRef<String, Object?>>{
   'categorieen': StoreRef<String, Object?>('categorieen'),
   'fotos': StoreRef<String, Object?>('fotos'),
   'instellingen': StoreRef<String, Object?>('instellingen'),
+  'planner': StoreRef<String, Object?>('planner'),
 };
+
+/// De weekplanner: per datum ("2026-12-12") de id's van de geplande recepten.
+final _planner = StoreRef<String, List<Object?>>('planner');
+
+class PlannerRepository {
+  PlannerRepository(this._db);
+  final Database _db;
+
+  Future<Map<String, List<String>>> all() async {
+    final records = await _planner.find(_db);
+    return {for (final r in records) r.key: r.value.cast<String>()};
+  }
+
+  Future<void> zet(String dag, List<String> ids) =>
+      ids.isEmpty ? _planner.record(dag).delete(_db) : _planner.record(dag).put(_db, ids);
+}
