@@ -281,7 +281,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                                     gevuld: false,
                                     onTap: personen > 1 ? () => setState(() => _personen = personen - 1) : null,
                                   ),
-                                  Text('$personen', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                                  Text('$personen', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                                   _PlusMin(
                                     icoon: Icons.add,
                                     tip: 'Eén persoon meer',
@@ -302,10 +302,10 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                                 children: [
                                   Text(
                                     tijdTekst(recept.totaleTijd),
-                                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
                                   ),
                                   if (onderdelen.isNotEmpty)
-                                    Text(onderdelen, style: const TextStyle(fontSize: 12, color: gedempt)),
+                                    Text(onderdelen, style: const TextStyle(fontSize: 11.5, color: gedempt)),
                                 ],
                               ),
                             ),
@@ -643,7 +643,7 @@ class _Kaart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(12),
+    padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
     decoration: BoxDecoration(
       border: Border.all(color: lijn),
       borderRadius: BorderRadius.circular(16),
@@ -653,9 +653,9 @@ class _Kaart extends StatelessWidget {
       children: [
         Text(
           titel,
-          style: const TextStyle(fontSize: 12, color: gedempt, fontWeight: FontWeight.w500),
+          style: const TextStyle(fontSize: 11.5, color: gedempt, fontWeight: FontWeight.w500),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         child,
       ],
     ),
@@ -684,9 +684,9 @@ class _PlusMin extends StatelessWidget {
       customBorder: const CircleBorder(),
       onTap: onTap,
       child: SizedBox(
-        width: 36,
-        height: 36,
-        child: Icon(icoon, size: 20, color: gevuld ? Colors.white : accent, semanticLabel: tip),
+        width: 30,
+        height: 30,
+        child: Icon(icoon, size: 17, color: gevuld ? Colors.white : accent, semanticLabel: tip),
       ),
     ),
   );
