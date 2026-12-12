@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:receptenapp/app_state.dart';
 import 'package:receptenapp/data/models.dart';
@@ -38,8 +40,10 @@ void main() {
       await s.laad();
       final hoofd = s.hoofdcategorieen.map((c) => c.naam).toList();
       expect(hoofd.take(2), ['Hoofdgerecht', 'Slowcooker']);
-      expect(s.subcategorieenVan('hoofdgerecht').map((c) => c.naam),
-          containsAll(['Pasta', 'Rijstgerecht', 'Aardappelgerecht', 'Ovengerecht', 'Risotto', 'Stoof']));
+      expect(
+        s.subcategorieenVan('hoofdgerecht').map((c) => c.naam),
+        containsAll(['Pasta', 'Rijstgerecht', 'Aardappelgerecht', 'Ovengerecht', 'Risotto', 'Stoof']),
+      );
     });
 
     test('categorieën worden niet dubbel aangemaakt bij een tweede start', () async {
@@ -98,7 +102,10 @@ void main() {
     });
 
     test('op naam', () => expect(s.zoek('puttan').single.naam, 'Pasta puttanesca'));
-    test('op ingrediënt', () => expect(s.zoek('knoflook').map((r) => r.naam), containsAll(['Pasta puttanesca', 'Pulled pork'])));
+    test(
+      'op ingrediënt',
+      () => expect(s.zoek('knoflook').map((r) => r.naam), containsAll(['Pasta puttanesca', 'Pulled pork'])),
+    );
     test('op soort gerecht', () => expect(s.zoek('pasta').single.naam, 'Pasta puttanesca'));
     test('op categorie', () => expect(s.zoek('slowcooker').single.naam, 'Pulled pork'));
     test('leeg zoekwoord geeft niets', () => expect(s.zoek('  '), isEmpty));
@@ -121,5 +128,21 @@ void main() {
     }
     expect(categorieSvg.containsKey('alle'), isTrue);
     expect(categorieSvg.containsKey('standaard'), isTrue, reason: 'gekruist bestek voor nieuwe categorieën');
+  });
+
+  test('foto bewaren, teruglezen en weghalen bij verwijderen', () async {
+    final db = await newDatabaseFactoryMemory().openDatabase('foto.db');
+    final s = AppState(db);
+    await s.laad();
+    await s.voegVoorbeeldenToe();
+    final id = s.recepten.first.id;
+    await s.zetFoto(id, Uint8List.fromList([1, 2, 3]));
+    final opnieuw = AppState(db);
+    await opnieuw.laad();
+    expect(opnieuw.foto(id), [1, 2, 3]);
+    await opnieuw.verwijder(id);
+    final derde = AppState(db);
+    await derde.laad();
+    expect(derde.foto(id), isNull);
   });
 }

@@ -12,7 +12,9 @@ class SettingsScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final accent = state.accent;
     return Scaffold(
-      appBar: AppBar(title: const Text('Instellingen', style: TextStyle(fontWeight: FontWeight.w700))),
+      appBar: AppBar(
+        title: const Text('Instellingen', style: TextStyle(fontWeight: FontWeight.w700)),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
         children: [
@@ -76,13 +78,17 @@ class SettingsScreen extends StatelessWidget {
             onPressed: () async {
               final n = await state.voegVoorbeeldenToe();
               if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                content: Text(n == 0 ? 'De voorbeeldrecepten staan er al.' : '$n voorbeeldrecepten toegevoegd.'),
-              ));
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(n == 0 ? 'De voorbeeldrecepten staan er al.' : '$n voorbeeldrecepten toegevoegd.'),
+                ),
+              );
             },
           ),
           const SizedBox(height: 24),
-          const Center(child: Text('Recepten · versie 0.1.0 (fase 1)', style: TextStyle(color: gedempt, fontSize: 12))),
+          const Center(
+            child: Text('Recepten · versie 0.2.0 (fase 2)', style: TextStyle(color: gedempt, fontSize: 12)),
+          ),
         ],
       ),
     );
@@ -95,7 +101,7 @@ class _Kop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 20, bottom: 10),
-        child: Text(tekst, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-      );
+    padding: const EdgeInsets.only(top: 20, bottom: 10),
+    child: Text(tekst, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+  );
 }

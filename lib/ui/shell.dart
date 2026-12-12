@@ -43,7 +43,7 @@ class _AppShellState extends State<AppShell> {
         if (didPop) return;
         final nav = _navigators[_tab].currentState;
         if (nav != null && nav.canPop()) {
-          nav.pop();
+          nav.maybePop();
         } else if (_tab != 0) {
           setState(() => _tab = 0);
         }
@@ -64,8 +64,16 @@ class _AppShellState extends State<AppShell> {
           onDestinationSelected: _kies,
           destinations: const [
             NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Start'),
-            NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'Recepten'),
-            NavigationDestination(icon: Icon(Icons.calendar_month_outlined), selectedIcon: Icon(Icons.calendar_month), label: 'Planner'),
+            NavigationDestination(
+              icon: Icon(Icons.menu_book_outlined),
+              selectedIcon: Icon(Icons.menu_book),
+              label: 'Recepten',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.calendar_month_outlined),
+              selectedIcon: Icon(Icons.calendar_month),
+              label: 'Planner',
+            ),
             NavigationDestination(icon: Icon(Icons.checklist), label: 'Winkelen'),
             NavigationDestination(icon: Icon(Icons.tune), label: 'Instellingen'),
           ],

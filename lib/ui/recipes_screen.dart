@@ -18,10 +18,7 @@ class RecipesScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
-          RecipeList(
-            recepten: recepten,
-            leegTekst: 'Nog geen recepten. Voeg voorbeelden toe via Instellingen.',
-          ),
+          RecipeList(recepten: recepten, leegTekst: 'Nog geen recepten. Voeg voorbeelden toe via Instellingen.'),
         ],
       ),
     );

@@ -6,11 +6,12 @@ import '../data/models.dart';
 import '../theme.dart';
 import 'categorie_icoon.dart';
 import 'category_screen.dart';
+import 'recipe_edit_screen.dart';
 import 'recipe_widgets.dart';
 
 /// De keuzes onder het plusje, met de fase waarin ze werken.
 const _toevoegMenu = <(String, IconData, String)>[
-  ('Nieuw recept', Icons.edit_note, 'fase 2'),
+  ('Nieuw recept', Icons.edit_note, ''),
   ('Importeer recept van website', Icons.language, 'fase 4'),
   ('Importeer van social media', Icons.share, 'fase 4'),
   ('Recept van foto scannen', Icons.photo_camera_outlined, 'fase 4'),
@@ -34,9 +35,8 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  void _open(Category? categorie) => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => CategoryScreen(categorieId: categorie?.id)),
-      );
+  void _open(Category? categorie) =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => CategoryScreen(categorieId: categorie?.id)));
 
   @override
   Widget build(BuildContext context) {
@@ -60,8 +60,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(width: 10),
                 const Expanded(
-                  child: Text('Recepten',
-                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
+                  child: Text(
+                    'Recepten',
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.4),
+                  ),
                 ),
                 PopupMenuButton<int>(
                   tooltip: 'Recept toevoegen',
@@ -70,6 +72,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   color: Colors.white,
                   onSelected: (i) {
                     final (naam, _, fase) = _toevoegMenu[i];
+                    if (fase.isEmpty) {
+                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RecipeEditScreen()));
+                      return;
+                    }
                     ScaffoldMessenger.of(context)
                       ..hideCurrentSnackBar()
                       ..showSnackBar(SnackBar(content: Text('"$naam" komt in $fase.')));
@@ -82,7 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           children: [
                             Icon(_toevoegMenu[i].$2, color: accent, size: 20),
                             const SizedBox(width: 12),
-                            Text(_toevoegMenu[i].$1),
+                            Flexible(child: Text(_toevoegMenu[i].$1, overflow: TextOverflow.ellipsis)),
                           ],
                         ),
                       ),
@@ -115,8 +121,10 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 16),
             if (term.isNotEmpty) ...[
-              Text(_resultaatKop(state.zoek(term).length, term),
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              Text(
+                _resultaatKop(state.zoek(term).length, term),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
               const SizedBox(height: 10),
               RecipeList(recepten: state.zoek(term), leegTekst: 'Geen recepten gevonden.'),
             ] else ...[
@@ -155,8 +163,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  String _resultaatKop(int n, String term) =>
-      '$n ${n == 1 ? 'resultaat' : 'resultaten'} voor “$term”';
+  String _resultaatKop(int n, String term) => '$n ${n == 1 ? 'resultaat' : 'resultaten'} voor “$term”';
 }
 
 class _CategorieTegel extends StatelessWidget {
@@ -204,14 +211,19 @@ class _CategorieTegel extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(naam,
-                        softWrap: false,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                    child: Text(
+                      naam,
+                      softWrap: false,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600),
+                    ),
                   ),
                   const SizedBox(width: 6),
-                  Text('$aantal', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                  Text(
+                    '$aantal',
+                    style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600),
+                  ),
                 ],
               ),
             ),

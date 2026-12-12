@@ -30,12 +30,8 @@ const vlak = Color(0xFFF5F7F8);
 Color zacht(Color accent) => accent.withValues(alpha: 0.12);
 
 ThemeData bouwThema(Color accent) {
-  final scheme = ColorScheme.fromSeed(seedColor: accent).copyWith(
-    primary: accent,
-    onPrimary: Colors.white,
-    surface: Colors.white,
-    onSurface: inkt,
-  );
+  final scheme = ColorScheme.fromSeed(seedColor: accent)
+      .copyWith(primary: accent, onPrimary: Colors.white, surface: Colors.white, onSurface: inkt);
   return ThemeData(
     colorScheme: scheme,
     scaffoldBackgroundColor: Colors.white,

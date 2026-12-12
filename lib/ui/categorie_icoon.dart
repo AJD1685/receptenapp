@@ -32,8 +32,7 @@ class CategorieIcoon extends StatelessWidget {
     );
   }
 
-  static String _hex(Color c) =>
-      '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+  static String _hex(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
 }
 
 /// Tegelachtergrond: accent heel licht gemengd met wit.

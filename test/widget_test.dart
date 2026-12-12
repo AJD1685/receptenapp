@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:receptenapp/app_state.dart';
 import 'package:receptenapp/main.dart';
 import 'package:receptenapp/theme.dart';
+import 'package:receptenapp/ui/recipe_edit_screen.dart';
 import 'package:sembast/sembast_memory.dart';
 
 Future<AppState> _start(WidgetTester tester) async {
@@ -71,5 +72,88 @@ void main() {
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
     expect(find.text('Categorieën'), findsOneWidget);
+  });
+
+  Future<void> openPuttanesca(WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(420, 2400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await _start(tester);
+    await tester.enterText(find.byType(TextField), 'puttanesca');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pasta puttanesca'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('receptscherm: personen + rekent ingrediënten om', (tester) async {
+    await openPuttanesca(tester);
+    expect(find.text('voor 4 personen'), findsOneWidget);
+    expect(find.text('400 g'), findsOneWidget);
+    expect(find.text('Lekker erbij'), findsOneWidget);
+    expect(find.text('Voedingswaarde per portie'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Eén persoon meer'));
+    await tester.pumpAndSettle();
+    expect(find.text('voor 5 personen'), findsOneWidget);
+    expect(find.text('500 g'), findsOneWidget);
+    expect(find.text('2½ teentjes'), findsOneWidget);
+    // Voedingswaarde uitklappen
+    await tester.tap(find.text('Voedingswaarde per portie'));
+    await tester.pumpAndSettle();
+    expect(find.text('459 kcal'), findsOneWidget);
+  });
+
+  testWidgets('recept bewerken: naam wijzigen en opslaan', (tester) async {
+    await openPuttanesca(tester);
+    await tester.tap(find.byTooltip('Bewerken'));
+    await tester.pumpAndSettle();
+    expect(find.text('Recept bewerken'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Pasta puttanesca'), 'Pasta puttanesca extra');
+    await tester.tap(find.text('Opslaan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pasta puttanesca extra'), findsOneWidget);
+    expect(find.text('Recept bewerken'), findsNothing);
+  });
+
+  testWidgets('nieuw recept via het plusje', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(420, 2400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final state = await _start(tester);
+    await tester.tap(find.byTooltip('Recept toevoegen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nieuw recept'));
+    await tester.pumpAndSettle();
+    // Opslaan zonder naam mag niet
+    await tester.tap(find.text('Opslaan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vul een naam in'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Bijv. Pasta puttanesca'), 'Tosti');
+    await tester.enterText(find.widgetWithText(TextField, '200 g').first, '2 plakjes');
+    await tester.enterText(find.widgetWithText(TextField, 'Ingrediënt').first, 'kaas');
+    await tester.enterText(find.widgetWithText(TextField, 'Stap 1'), 'Bak de tosti goudbruin.');
+    await tester.tap(find.text('Opslaan'));
+    await tester.pumpAndSettle();
+    final tosti = state.recepten.firstWhere((r) => r.naam == 'Tosti');
+    expect(tosti.ingredienten.single.hoeveelheid, 2);
+    expect(tosti.ingredienten.single.eenheid, 'plakjes');
+    expect(tosti.stappen, ['Bak de tosti goudbruin.']);
+    // Na opslaan zie je het nieuwe recept
+    expect(find.text('Bak de tosti goudbruin.'), findsOneWidget);
+    expect(find.text('2 plakjes'), findsOneWidget);
+  });
+
+  testWidgets('recept verwijderen vanuit bewerken', (tester) async {
+    await openPuttanesca(tester);
+    await tester.tap(find.byTooltip('Bewerken'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Recept verwijderen'),
+      400,
+      scrollable: find.descendant(of: find.byType(RecipeEditScreen), matching: find.byType(Scrollable)).first,
+    );
+    await tester.tap(find.text('Recept verwijderen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Verwijderen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Categorieën'), findsNothing, reason: 'zoekresultaten blijven staan');
+    expect(find.text('Pasta puttanesca'), findsNothing);
   });
 }

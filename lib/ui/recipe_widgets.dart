@@ -1,9 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app_state.dart';
 import '../data/models.dart';
 import '../theme.dart';
+import 'categorie_icoon.dart';
 import 'recipe_detail_screen.dart';
 
 /// Eén regel in een receptenlijst.
@@ -30,23 +33,13 @@ class RecipeTile extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => RecipeDetailScreen(receptId: recept.id)),
-          ),
+          onTap: () =>
+              Navigator.of(context).push(MaterialPageRoute(builder: (_) => RecipeDetailScreen(receptId: recept.id))),
           child: Padding(
             padding: const EdgeInsets.all(10),
             child: Row(
               children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: zacht(accent), borderRadius: BorderRadius.circular(12)),
-                  child: Text(
-                    recept.naam.isEmpty ? '?' : recept.naam.characters.first.toUpperCase(),
-                    style: TextStyle(color: accent, fontSize: 20, fontWeight: FontWeight.w700),
-                  ),
-                ),
+                _Miniatuur(recept: recept, accent: accent, foto: state.foto(recept.id)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -81,9 +74,35 @@ class RecipeList extends StatelessWidget {
     if (recepten.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 32),
-        child: Center(child: Text(leegTekst, style: const TextStyle(color: gedempt))),
+        child: Center(
+          child: Text(leegTekst, style: const TextStyle(color: gedempt)),
+        ),
       );
     }
     return Column(children: [for (final r in recepten) RecipeTile(recept: r)]);
+  }
+}
+
+/// Fotootje van het recept, of het plaatje van de categorie.
+class _Miniatuur extends StatelessWidget {
+  const _Miniatuur({required this.recept, required this.accent, required this.foto});
+  final Recipe recept;
+  final Color accent;
+  final Uint8List? foto;
+
+  @override
+  Widget build(BuildContext context) {
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    return Container(
+      width: 56,
+      height: 56,
+      decoration: BoxDecoration(color: tegelKleur(accent), borderRadius: BorderRadius.circular(12)),
+      clipBehavior: Clip.antiAlias,
+      child: foto != null
+          ? Image.memory(foto!, fit: BoxFit.cover, cacheWidth: (56 * dpr).round(), gaplessPlayback: true)
+          : Center(
+              child: CategorieIcoon(categorieId: recept.categorieId, accent: accent, grootte: 40),
+            ),
+    );
   }
 }

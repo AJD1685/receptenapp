@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app_state.dart';
+import 'recipe_edit_screen.dart';
 import 'recipe_widgets.dart';
 
 /// Recepten van één categorie, met subcategorieën als keuzechips.
@@ -26,9 +27,19 @@ class _CategoryScreenState extends State<CategoryScreen> {
     final recepten = id == null ? state.recepten : state.receptenIn(id, subcategorieId: _sub);
 
     return Scaffold(
-      appBar: AppBar(title: Text(titel, style: const TextStyle(fontWeight: FontWeight.w700))),
+      floatingActionButton: FloatingActionButton(
+        tooltip: 'Nieuw recept',
+        backgroundColor: state.accent,
+        foregroundColor: Colors.white,
+        onPressed: () =>
+            Navigator.of(context).push(MaterialPageRoute(builder: (_) => RecipeEditScreen(categorieId: id))),
+        child: const Icon(Icons.add),
+      ),
+      appBar: AppBar(
+        title: Text(titel, style: const TextStyle(fontWeight: FontWeight.w700)),
+      ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
         children: [
           if (subs.isNotEmpty) ...[
             SingleChildScrollView(
@@ -49,16 +60,13 @@ class _CategoryScreenState extends State<CategoryScreen> {
   }
 
   Widget _chip(String label, bool gekozen, VoidCallback onTap) => Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: ChoiceChip(
-          label: Text(label),
-          selected: gekozen,
-          showCheckmark: false,
-          labelStyle: TextStyle(
-            color: gekozen ? Colors.white : const Color(0xFF3D4750),
-            fontWeight: FontWeight.w600,
-          ),
-          onSelected: (_) => onTap(),
-        ),
-      );
+    padding: const EdgeInsets.only(right: 8),
+    child: ChoiceChip(
+      label: Text(label),
+      selected: gekozen,
+      showCheckmark: false,
+      labelStyle: TextStyle(color: gekozen ? Colors.white : const Color(0xFF3D4750), fontWeight: FontWeight.w600),
+      onSelected: (_) => onTap(),
+    ),
+  );
 }

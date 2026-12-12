@@ -1,6 +1,9 @@
 /// Lezen en schrijven van recepten, categorieën en instellingen.
 library;
 
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:sembast/sembast.dart';
 
 import 'models.dart';
@@ -9,6 +12,10 @@ import 'seed.dart';
 final _recepten = stringMapStoreFactory.store('recepten');
 final _categorieen = stringMapStoreFactory.store('categorieen');
 final _instellingen = StoreRef<String, Object?>('instellingen');
+
+/// Foto's apart van de recepten, als base64-tekst per recept-id.
+/// Zo werkt het hetzelfde op Android en in de webapp.
+final _fotos = StoreRef<String, String>('fotos');
 
 class RecipeRepository {
   RecipeRepository(this._db);
@@ -19,8 +26,7 @@ class RecipeRepository {
     return [for (final r in records) Recipe.fromJson(r.key, r.value)];
   }
 
-  Future<void> save(Recipe recipe) =>
-      _recepten.record(recipe.id).put(_db, recipe.toJson());
+  Future<void> save(Recipe recipe) => _recepten.record(recipe.id).put(_db, recipe.toJson());
 
   Future<void> delete(String id) => _recepten.record(id).delete(_db);
 }
@@ -30,10 +36,7 @@ class CategoryRepository {
   final Database _db;
 
   Future<List<Category>> all() async {
-    final records = await _categorieen.find(
-      _db,
-      finder: Finder(sortOrders: [SortOrder('volgorde')]),
-    );
+    final records = await _categorieen.find(_db, finder: Finder(sortOrders: [SortOrder('volgorde')]));
     return [for (final r in records) Category.fromJson(r.key, r.value)];
   }
 
@@ -52,9 +55,21 @@ class SettingsRepository {
   SettingsRepository(this._db);
   final Database _db;
 
-  Future<int> accentIndex() async =>
-      (await _instellingen.record('accent').get(_db) as int?) ?? 0;
+  Future<int> accentIndex() async => (await _instellingen.record('accent').get(_db) as int?) ?? 0;
 
-  Future<void> setAccentIndex(int index) =>
-      _instellingen.record('accent').put(_db, index);
+  Future<void> setAccentIndex(int index) => _instellingen.record('accent').put(_db, index);
+}
+
+class PhotoRepository {
+  PhotoRepository(this._db);
+  final Database _db;
+
+  Future<Map<String, Uint8List>> all() async {
+    final records = await _fotos.find(_db);
+    return {for (final r in records) r.key: base64Decode(r.value)};
+  }
+
+  Future<void> save(String receptId, Uint8List bytes) => _fotos.record(receptId).put(_db, base64Encode(bytes));
+
+  Future<void> delete(String receptId) => _fotos.record(receptId).delete(_db);
 }
