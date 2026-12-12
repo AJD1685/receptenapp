@@ -1,0 +1,102 @@
+# Bij elke wijziging op main: testen, de Android-app (APK) bouwen en de
+# website bouwen; daarna beide op GitHub Pages zetten.
+name: Bouwen en publiceren
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  bouwen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+
+      - name: Pakketten ophalen
+        run: flutter pub get
+
+      - name: Code controleren
+        run: flutter analyze
+
+      - name: Tests
+        run: flutter test
+
+      - name: Ondertekensleutel klaarzetten
+        env:
+          SLEUTEL_BESTAND: ${{ secrets.SLEUTEL_BESTAND }}
+          SLEUTEL_WACHTWOORD: ${{ secrets.SLEUTEL_WACHTWOORD }}
+        run: |
+          if [ -z "$SLEUTEL_BESTAND" ]; then echo "Geen sleutel ingesteld"; exit 1; fi
+          echo "$SLEUTEL_BESTAND" | base64 --decode > android/app/upload.jks
+          {
+            echo "storeFile=upload.jks"
+            echo "storePassword=$SLEUTEL_WACHTWOORD"
+            echo "keyAlias=receptenapp"
+            echo "keyPassword=$SLEUTEL_WACHTWOORD"
+          } > android/key.properties
+
+      - name: Android-app bouwen
+        run: flutter build apk --release --build-number=${{ github.run_number }}
+
+      - name: Website bouwen
+        run: flutter build web --release --base-href /receptenapp/
+
+      - name: APK en downloadpagina bij de website zetten
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk build/web/mijn-recepten.apk
+          mkdir -p build/web/android
+          cat > build/web/android/index.html <<'HTML'
+          <!doctype html>
+          <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+          <title>Mijn recepten voor Android</title>
+          <style>body{font-family:system-ui,sans-serif;max-width:480px;margin:40px auto;padding:0 20px;color:#1B1F23}
+          a.knop{display:block;text-align:center;background:#0E7C7B;color:#fff;padding:16px;border-radius:14px;text-decoration:none;font-weight:600;font-size:18px}
+          p{line-height:1.5;color:#5F6B76}</style></head>
+          <body><h1>Mijn recepten</h1>
+          <p>Nieuwste versie voor Android.</p>
+          <a class="knop" href="../mijn-recepten.apk">Download de app (APK)</a>
+          <p>Open het bestand na het downloaden en kies <b>Installeren</b>. Een nieuwe versie installeert over de oude heen; je recepten blijven bewaard.</p>
+          </body></html>
+          HTML
+          sed -i "s/Nieuwste versie voor Android./Versie ${{ github.run_number }} voor Android, gebouwd op $(date +'%d-%m-%Y %H:%M')./" build/web/android/index.html
+
+      - name: APK ook als los bestand bewaren
+        uses: actions/upload-artifact@v4
+        with:
+          name: mijn-recepten-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  publiceren:
+    needs: bouwen
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4

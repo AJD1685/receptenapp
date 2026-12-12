@@ -1,0 +1,223 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../app_state.dart';
+import '../data/models.dart';
+import '../theme.dart';
+import 'category_screen.dart';
+import 'recipe_widgets.dart';
+
+const _categorieIconen = <String, IconData>{
+  'hoofdgerecht': Icons.dinner_dining,
+  'slowcooker': Icons.soup_kitchen,
+  'ontbijt': Icons.free_breakfast,
+  'lunch': Icons.lunch_dining,
+  'salades': Icons.eco,
+  'soepen': Icons.ramen_dining,
+  'nagerecht': Icons.icecream,
+  'snacks': Icons.cookie,
+};
+
+/// De keuzes onder het plusje, met de fase waarin ze werken.
+const _toevoegMenu = <(String, IconData, String)>[
+  ('Nieuw recept', Icons.edit_note, 'fase 2'),
+  ('Importeer recept van website', Icons.language, 'fase 4'),
+  ('Importeer van social media', Icons.share, 'fase 4'),
+  ('Recept van foto scannen', Icons.photo_camera_outlined, 'fase 4'),
+  ('Recept van pdf scannen', Icons.picture_as_pdf_outlined, 'fase 4'),
+  ('Recept toevoegen vanuit tekst', Icons.notes, 'fase 4'),
+];
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final _zoek = TextEditingController();
+
+  @override
+  void dispose() {
+    _zoek.dispose();
+    super.dispose();
+  }
+
+  void _open(Category? categorie) => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => CategoryScreen(categorieId: categorie?.id)),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final accent = state.accent;
+    final term = _zoek.text.trim();
+
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(color: zacht(accent), borderRadius: BorderRadius.circular(11)),
+                  child: Icon(Icons.soup_kitchen_outlined, color: accent, size: 20),
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text('Mijn recepten',
+                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
+                ),
+                PopupMenuButton<int>(
+                  tooltip: 'Recept toevoegen',
+                  position: PopupMenuPosition.under,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  color: Colors.white,
+                  onSelected: (i) {
+                    final (naam, _, fase) = _toevoegMenu[i];
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(SnackBar(content: Text('"$naam" komt in $fase.')));
+                  },
+                  itemBuilder: (_) => [
+                    for (var i = 0; i < _toevoegMenu.length; i++)
+                      PopupMenuItem(
+                        value: i,
+                        child: Row(
+                          children: [
+                            Icon(_toevoegMenu[i].$2, color: accent, size: 20),
+                            const SizedBox(width: 12),
+                            Text(_toevoegMenu[i].$1),
+                          ],
+                        ),
+                      ),
+                  ],
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(14)),
+                    child: const Icon(Icons.add, color: Colors.white),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _zoek,
+              onChanged: (_) => setState(() {}),
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: 'Zoek op naam, ingrediënt of soort…',
+                prefixIcon: const Icon(Icons.search, color: gedempt),
+                suffixIcon: term.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Wissen',
+                        icon: const Icon(Icons.close),
+                        onPressed: () => setState(_zoek.clear),
+                      ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            if (term.isNotEmpty) ...[
+              Text(_resultaatKop(state.zoek(term).length, term),
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 10),
+              RecipeList(recepten: state.zoek(term), leegTekst: 'Geen recepten gevonden.'),
+            ] else ...[
+              const Text('Categorieën', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 10),
+              GridView.count(
+                crossAxisCount: 3,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: 0.95,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                children: [
+                  for (final c in state.hoofdcategorieen)
+                    _CategorieTegel(
+                      naam: c.naam,
+                      aantal: state.receptenIn(c.id).length,
+                      icoon: _categorieIconen[c.id] ?? Icons.restaurant,
+                      accent: accent,
+                      onTap: () => _open(c),
+                    ),
+                  _CategorieTegel(
+                    naam: 'Alle',
+                    aantal: state.recepten.length,
+                    icoon: Icons.menu_book,
+                    accent: accent,
+                    gevuld: true,
+                    onTap: () => _open(null),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _resultaatKop(int n, String term) =>
+      '$n ${n == 1 ? 'resultaat' : 'resultaten'} voor “$term”';
+}
+
+class _CategorieTegel extends StatelessWidget {
+  const _CategorieTegel({
+    required this.naam,
+    required this.aantal,
+    required this.icoon,
+    required this.accent,
+    required this.onTap,
+    this.gevuld = false,
+  });
+
+  final String naam;
+  final int aantal;
+  final IconData icoon;
+  final Color accent;
+  final VoidCallback onTap;
+  final bool gevuld;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: gevuld ? accent : zacht(accent),
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          children: [
+            Expanded(
+              child: Center(child: Icon(icoon, size: 34, color: gevuld ? Colors.white : accent)),
+            ),
+            Container(
+              height: 36,
+              color: accent,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(naam,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                  ),
+                  Text('$aantal', style: const TextStyle(color: Colors.white, fontSize: 12.5)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

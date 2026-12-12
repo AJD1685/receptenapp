@@ -1,0 +1,60 @@
+/// Lezen en schrijven van recepten, categorieën en instellingen.
+library;
+
+import 'package:sembast/sembast.dart';
+
+import 'models.dart';
+import 'seed.dart';
+
+final _recepten = stringMapStoreFactory.store('recepten');
+final _categorieen = stringMapStoreFactory.store('categorieen');
+final _instellingen = StoreRef<String, Object?>('instellingen');
+
+class RecipeRepository {
+  RecipeRepository(this._db);
+  final Database _db;
+
+  Future<List<Recipe>> all() async {
+    final records = await _recepten.find(_db);
+    return [for (final r in records) Recipe.fromJson(r.key, r.value)];
+  }
+
+  Future<void> save(Recipe recipe) =>
+      _recepten.record(recipe.id).put(_db, recipe.toJson());
+
+  Future<void> delete(String id) => _recepten.record(id).delete(_db);
+}
+
+class CategoryRepository {
+  CategoryRepository(this._db);
+  final Database _db;
+
+  Future<List<Category>> all() async {
+    final records = await _categorieen.find(
+      _db,
+      finder: Finder(sortOrders: [SortOrder('volgorde')]),
+    );
+    return [for (final r in records) Category.fromJson(r.key, r.value)];
+  }
+
+  /// Zet de standaardcategorieën klaar bij de allereerste start.
+  Future<void> seedIfEmpty() async {
+    if (await _categorieen.count(_db) > 0) return;
+    await _db.transaction((txn) async {
+      for (final c in standaardCategorieen) {
+        await _categorieen.record(c.id).put(txn, c.toJson());
+      }
+    });
+  }
+}
+
+class SettingsRepository {
+  SettingsRepository(this._db);
+  final Database _db;
+
+  Future<int> accentIndex() async =>
+      (await _instellingen.record('accent').get(_db) as int?) ?? 0;
+
+  Future<void> setAccentIndex(int index) =>
+      _instellingen.record('accent').put(_db, index);
+}
