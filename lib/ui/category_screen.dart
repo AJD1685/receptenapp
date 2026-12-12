@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../app_state.dart';
 import 'recipe_edit_screen.dart';
 import 'recipe_widgets.dart';
+import 'scherm.dart';
 
 /// Recepten van één categorie, met subcategorieën als keuzechips.
 /// Zonder categorie-id toont het alle recepten.
@@ -31,8 +32,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
         tooltip: 'Nieuw recept',
         backgroundColor: state.accent,
         foregroundColor: Colors.white,
-        onPressed: () =>
-            Navigator.of(context).push(MaterialPageRoute(builder: (_) => RecipeEditScreen(categorieId: id))),
+        onPressed: () => Navigator.of(context).push(scherm('Nieuw recept', RecipeEditScreen(categorieId: id))),
         child: const Icon(Icons.add),
       ),
       appBar: AppBar(

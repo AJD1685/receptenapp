@@ -247,6 +247,14 @@ class AppState extends ChangeNotifier {
     return [for (final id in planning[dagSleutel(dag)] ?? const <String>[]) ?perId[id]];
   }
 
+  /// Recepten die de afgelopen twee weken gepland stonden (voor afwisseling).
+  Set<String> recentGepland([DateTime? nu]) {
+    final vandaag = nu ?? DateTime.now();
+    return {
+      for (var i = 1; i <= 14; i++) ...?planning[dagSleutel(DateTime(vandaag.year, vandaag.month, vandaag.day - i))],
+    };
+  }
+
   Future<void> zetInPlanner(DateTime dag, String receptId) async {
     final ids = [...?planning[dagSleutel(dag)]];
     if (!ids.contains(receptId)) await _zetDag(dagSleutel(dag), [...ids, receptId]);

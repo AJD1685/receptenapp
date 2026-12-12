@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -10,6 +12,7 @@ import 'categorie_icoon.dart';
 import 'category_screen.dart';
 import 'recipe_edit_screen.dart';
 import 'recipe_widgets.dart';
+import 'scherm.dart';
 
 /// De keuzes onder het plusje, met de fase waarin ze werken.
 const _toevoegMenu = <(String, IconData, String)>[
@@ -38,7 +41,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _open(Category? categorie) =>
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => CategoryScreen(categorieId: categorie?.id)));
+      Navigator.of(context)
+          .push(scherm('Categorie: ${categorie?.naam ?? 'Alle'}', CategoryScreen(categorieId: categorie?.id)));
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +79,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   onSelected: (i) {
                     final (naam, _, fase) = _toevoegMenu[i];
                     if (fase.isEmpty) {
-                      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RecipeEditScreen()));
+                      Navigator.of(context).push(scherm('Nieuw recept', const RecipeEditScreen()));
                       return;
                     }
                     ScaffoldMessenger.of(context)
@@ -134,7 +138,8 @@ class _HomeScreenState extends State<HomeScreen> {
               const Text('Categorieën', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               const SizedBox(height: 10),
               GridView.count(
-                crossAxisCount: 3,
+                // Telefoon: 3 naast elkaar; op een breed scherm (webapp) meer, zodat de tegels niet enorm worden.
+                crossAxisCount: math.max(3, (MediaQuery.sizeOf(context).width - 32) ~/ 190),
                 mainAxisSpacing: 10,
                 crossAxisSpacing: 10,
                 childAspectRatio: 0.85,
@@ -202,7 +207,8 @@ class _CategorieTegel extends StatelessWidget {
                   builder: (_, maat) => CategorieIcoon(
                     categorieId: categorieId,
                     accent: accent,
-                    grootte: (maat.maxHeight - 8).clamp(40, 66).toDouble(),
+                    // Telefoon: tot 66; op een groot scherm (webapp) groeit het icoon mee met de tegel.
+                    grootte: (maat.maxHeight - 8).clamp(40, math.max(66.0, maat.maxWidth * 0.55)).toDouble(),
                   ),
                 ),
               ),

@@ -5,8 +5,10 @@ import '../app_state.dart';
 import '../data/models.dart';
 import '../theme.dart';
 import 'datum.dart';
+import 'kies_voor_mij.dart';
 import 'recipe_detail_screen.dart';
 import 'recipe_widgets.dart';
+import 'scherm.dart';
 
 /// Hoeveel dagen vooruit de planner laat zien.
 const plannerDagen = 14;
@@ -25,6 +27,17 @@ class PlannerScreen extends StatelessWidget {
       backgroundColor: const Color(0xFFF7F8F9),
       appBar: AppBar(
         title: const Text('Weekplanner', style: TextStyle(fontWeight: FontWeight.w700)),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: FilledButton.tonalIcon(
+              style: FilledButton.styleFrom(backgroundColor: zacht(accent), foregroundColor: accent),
+              onPressed: () => kiesVoorMij(context),
+              icon: const Icon(Icons.casino_outlined, size: 20),
+              label: const Text('Kies voor mij'),
+            ),
+          ),
+        ],
       ),
       body: ListView.builder(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
@@ -54,6 +67,11 @@ class PlannerScreen extends StatelessWidget {
                           child: Text(datum, style: const TextStyle(color: gedempt, fontSize: 13)),
                         ),
                         IconButton(
+                          tooltip: 'Laat de app kiezen voor $hoofd',
+                          icon: Icon(Icons.casino_outlined, color: accent),
+                          onPressed: () => kiesVoorMij(context, dag: dag),
+                        ),
+                        IconButton(
                           tooltip: 'Recept toevoegen op $hoofd',
                           icon: Icon(Icons.add_circle_outline, color: accent),
                           onPressed: () => _kiesRecept(context, state, dag),
@@ -69,8 +87,7 @@ class PlannerScreen extends StatelessWidget {
                       InkWell(
                         borderRadius: BorderRadius.circular(10),
                         onTap: () =>
-                            Navigator.of(context)
-                                .push(MaterialPageRoute(builder: (_) => RecipeDetailScreen(receptId: r.id))),
+                            Navigator.of(context).push(scherm('Recept: ${r.naam}', RecipeDetailScreen(receptId: r.id))),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 4),
                           child: Row(

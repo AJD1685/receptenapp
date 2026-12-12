@@ -1,3 +1,4 @@
+import 'dart:ui' as ui show ImageFilter;
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +13,7 @@ import '../theme.dart';
 import 'categorie_icoon.dart';
 import 'planner_screen.dart';
 import 'recipe_edit_screen.dart';
+import 'scherm.dart';
 
 /// Labels en eenheden van de voedingswaarden, in vaste volgorde.
 const voedingLabels = <String, (String, String)>{
@@ -132,7 +134,10 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   Future<void> _bewerk(Recipe recept) async {
     _bewaarErbij();
     await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => RecipeEditScreen(recept: _state.recepten.firstWhere((r) => r.id == recept.id))),
+      scherm(
+        'Recept bewerken: ${recept.naam}',
+        RecipeEditScreen(recept: _state.recepten.firstWhere((r) => r.id == recept.id)),
+      ),
     );
     // Was het recept verwijderd? Dan terug naar de lijst.
     if (!mounted) return;
@@ -562,36 +567,43 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
             right: 0,
             bottom: 18,
             child: Center(
-              child: Container(
-                padding: const EdgeInsets.all(5),
-                decoration: BoxDecoration(
-                  color: inkt,
-                  borderRadius: BorderRadius.circular(26),
-                  boxShadow: const [BoxShadow(color: Color(0x38000000), blurRadius: 24, offset: Offset(0, 8))],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: _PilKnop(
-                        tekst: 'Ingrediënten',
-                        icoon: Icons.format_list_bulleted,
-                        actief: !_bijBereiding,
-                        accent: accent,
-                        onTap: () => _ga(_ingredientenKey),
-                      ),
+              // Doorzichtig (met een lichte waas), maar met een stevige rand en tekst.
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(26),
+                child: BackdropFilter(
+                  filter: ui.ImageFilter.blur(sigmaX: 2.5, sigmaY: 2.5),
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(26),
+                      border: Border.all(color: inkt, width: 1.6),
                     ),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: _PilKnop(
-                        tekst: 'Bereiding',
-                        icoon: Icons.soup_kitchen_outlined,
-                        actief: _bijBereiding,
-                        accent: accent,
-                        onTap: () => _ga(_bereidingKey),
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: _PilKnop(
+                            tekst: 'Ingrediënten',
+                            icoon: Icons.format_list_bulleted,
+                            actief: !_bijBereiding,
+                            accent: accent,
+                            onTap: () => _ga(_ingredientenKey),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: _PilKnop(
+                            tekst: 'Bereiding',
+                            icoon: Icons.soup_kitchen_outlined,
+                            actief: _bijBereiding,
+                            accent: accent,
+                            onTap: () => _ga(_bereidingKey),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -744,7 +756,7 @@ class _PilKnop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: actief ? accent : Colors.transparent,
+    color: actief ? accent.withValues(alpha: 0.75) : Colors.transparent,
     borderRadius: BorderRadius.circular(21),
     child: InkWell(
       borderRadius: BorderRadius.circular(21),
@@ -755,14 +767,14 @@ class _PilKnop extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icoon, size: 18, color: Colors.white),
+            Icon(icoon, size: 18, color: actief ? Colors.white : inkt),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
                 tekst,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+                style: TextStyle(color: actief ? Colors.white : inkt, fontSize: 14, fontWeight: FontWeight.w700),
               ),
             ),
           ],

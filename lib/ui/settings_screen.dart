@@ -8,6 +8,7 @@ import '../versie.dart';
 import 'backup_acties.dart';
 import 'categories_screen.dart';
 import 'recipe_detail_screen.dart' show datumTekst;
+import 'scherm.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -64,7 +65,7 @@ class SettingsScreen extends StatelessWidget {
                 '${state.hoofdcategorieen.length} categorieën, '
                 '${state.categorieen.length - state.hoofdcategorieen.length} subcategorieën',
             accent: accent,
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CategoriesScreen())),
+            onTap: () => Navigator.of(context).push(scherm('Categorieën beheren', const CategoriesScreen())),
           ),
           const _Kop('Back-up'),
           Text(

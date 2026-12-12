@@ -11,6 +11,7 @@ import '../data/models.dart';
 import '../theme.dart';
 import 'categorie_icoon.dart';
 import 'recipe_detail_screen.dart';
+import 'scherm.dart';
 
 const _achtergrond = Color(0xFFF7F8F9);
 
@@ -192,7 +193,7 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
     if (_fotoGewijzigd) await _state.zetFoto(recept.id, _foto);
     if (!mounted) return;
     if (_nieuw) {
-      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => RecipeDetailScreen(receptId: recept.id)));
+      Navigator.of(context).pushReplacement(scherm('Recept: ${recept.naam}', RecipeDetailScreen(receptId: recept.id)));
     } else {
       Navigator.of(context).pop();
     }

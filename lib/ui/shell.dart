@@ -9,6 +9,7 @@ import 'home_screen.dart';
 import 'placeholder_screen.dart';
 import 'planner_screen.dart';
 import 'settings_screen.dart';
+import 'scherm.dart';
 
 /// Het hoofdscherm met de navigatiebalk onderin.
 /// Elk tabblad heeft een eigen navigatiestapel, zodat de balk altijd zichtbaar blijft
@@ -23,6 +24,10 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _tab = 0;
   final _navigators = List.generate(5, (_) => GlobalKey<NavigatorState>());
+  final _volgers = List.generate(5, (_) => SchermVolger());
+
+  /// "Start › Recept: Pasta puttanesca": waar de gebruiker nu is, voor de feedback.
+  String get _waar => [_namen[_tab], ?_volgers[_tab].bovenste].join(' › ');
 
   static const _paginas = <Widget>[
     HomeScreen(),
@@ -82,6 +87,7 @@ class _AppShellState extends State<AppShell> {
                 for (var i = 0; i < _paginas.length; i++)
                   Navigator(
                     key: _navigators[i],
+                    observers: [_volgers[i]],
                     onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => _paginas[i]),
                   ),
               ],
@@ -91,7 +97,7 @@ class _AppShellState extends State<AppShell> {
               Positioned(
                 right: 0,
                 top: MediaQuery.sizeOf(context).height * 0.42,
-                child: FeedbackLipje(pagina: _namen[_tab]),
+                child: FeedbackLipje(pagina: () => _waar),
               ),
           ],
         ),

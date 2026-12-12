@@ -28,7 +28,9 @@ const feedbackSvg = '''
 /// Het kleine lipje in de rechterkantlijn dat het feedbackformulier opent.
 class FeedbackLipje extends StatelessWidget {
   const FeedbackLipje({super.key, required this.pagina});
-  final String pagina;
+
+  /// Waar in de app de gebruiker is op het moment van tikken.
+  final String Function() pagina;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -41,7 +43,7 @@ class FeedbackLipje extends StatelessWidget {
       borderRadius: const BorderRadius.horizontal(left: Radius.circular(16)),
       child: InkWell(
         borderRadius: const BorderRadius.horizontal(left: Radius.circular(16)),
-        onTap: () => toonFeedback(context, pagina),
+        onTap: () => toonFeedback(context, pagina()),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(9, 9, 7, 9),
           child: SvgPicture.string(feedbackSvg, width: 36, height: 36),
@@ -111,7 +113,7 @@ class _FeedbackFormulierState extends State<_FeedbackFormulier> {
               },
               'bericht': _bericht.text.trim(),
               'contact': _contact.text.trim(),
-              'pagina': widget.pagina,
+              'onderdeel': widget.pagina,
               'versie': appVersie,
               'apparaat': kIsWeb ? 'webapp (${defaultTargetPlatform.name})' : defaultTargetPlatform.name,
               '_subject': 'Recepten: $_soort',
@@ -165,6 +167,8 @@ class _FeedbackFormulierState extends State<_FeedbackFormulier> {
               'Wat vind je van de app, wat kan beter of wat mis je? Je bericht gaat naar de maker.',
               style: TextStyle(color: gedempt, fontSize: 13.5),
             ),
+            const SizedBox(height: 4),
+            Text('Over: ${widget.pagina}', style: const TextStyle(color: gedempt, fontSize: 12.5)),
             const SizedBox(height: 16),
             Row(
               children: [
@@ -197,7 +201,11 @@ class _FeedbackFormulierState extends State<_FeedbackFormulier> {
                   ChoiceChip(
                     label: Text(s),
                     selected: _soort == s,
-                    selectedColor: zacht(accent),
+                    backgroundColor: const Color(0xFFDDE3E8),
+                    selectedColor: Color.lerp(accent, Colors.white, 0.6),
+                    checkmarkColor: Colors.black,
+                    side: BorderSide.none,
+                    labelStyle: const TextStyle(color: Colors.black, fontWeight: FontWeight.w600),
                     onSelected: (_) => setState(() => _soort = s),
                   ),
               ],

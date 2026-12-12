@@ -218,4 +218,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Schrijf eerst je idee of opmerking'), findsOneWidget);
   });
+
+  testWidgets('Kies voor mij zet een passend recept in de planner', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(420, 2400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final state = await _start(tester);
+    await tester.tap(find.text('Planner'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kies voor mij'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Tot 20 min'));
+    await tester.pumpAndSettle();
+    expect(find.text('Er past 1 recept.'), findsOneWidget);
+    await tester.tap(find.text('Kies een recept'));
+    await tester.pumpAndSettle();
+    expect(find.text('Wat dacht je van…'), findsOneWidget);
+    await tester.tap(find.textContaining('Op '));
+    await tester.pumpAndSettle();
+    expect(state.planning.values.expand((x) => x), [state.recepten.firstWhere((r) => r.naam == 'Pasta puttanesca').id]);
+  });
 }

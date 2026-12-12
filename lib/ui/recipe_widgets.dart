@@ -8,6 +8,7 @@ import '../data/models.dart';
 import '../theme.dart';
 import 'categorie_icoon.dart';
 import 'recipe_detail_screen.dart';
+import 'scherm.dart';
 
 /// Eén regel in een receptenlijst.
 class RecipeTile extends StatelessWidget {
@@ -34,7 +35,7 @@ class RecipeTile extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () =>
-              Navigator.of(context).push(MaterialPageRoute(builder: (_) => RecipeDetailScreen(receptId: recept.id))),
+              Navigator.of(context).push(scherm('Recept: ${recept.naam}', RecipeDetailScreen(receptId: recept.id))),
           child: Padding(
             padding: const EdgeInsets.all(10),
             child: Row(
