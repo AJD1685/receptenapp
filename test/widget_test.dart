@@ -21,12 +21,13 @@ Future<AppState> _start(WidgetTester tester) async {
 void main() {
   testWidgets('beginscherm toont titel, zoekveld en categorieën', (tester) async {
     await _start(tester);
-    expect(find.text('Mijn recepten'), findsOneWidget);
+    expect(find.text('Recepten'), findsNWidgets(2), reason: 'titel en tabblad');
+    expect(find.text('Categorieën'), findsOneWidget);
     expect(find.text('Hoofdgerecht'), findsOneWidget);
     expect(find.text('Slowcooker'), findsOneWidget);
     expect(find.text('Alle'), findsOneWidget);
     for (final tab in ['Start', 'Recepten', 'Planner', 'Winkelen', 'Instellingen']) {
-      expect(find.text(tab), findsOneWidget);
+      expect(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)), findsOneWidget);
     }
   });
 
@@ -62,12 +63,13 @@ void main() {
     await _start(tester);
     await tester.tap(find.text('Hoofdgerecht'));
     await tester.pumpAndSettle();
+    expect(find.text('Categorieën'), findsNothing);
     await tester.tap(find.text('Instellingen'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
-    expect(find.text('Mijn recepten'), findsOneWidget);
+    expect(find.text('Categorieën'), findsOneWidget);
   });
 }

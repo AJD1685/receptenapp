@@ -82,7 +82,7 @@ class SettingsScreen extends StatelessWidget {
             },
           ),
           const SizedBox(height: 24),
-          const Center(child: Text('Mijn recepten · versie 0.1.0 (fase 1)', style: TextStyle(color: gedempt, fontSize: 12))),
+          const Center(child: Text('Recepten · versie 0.1.0 (fase 1)', style: TextStyle(color: gedempt, fontSize: 12))),
         ],
       ),
     );

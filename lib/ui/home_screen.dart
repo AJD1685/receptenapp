@@ -70,7 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(width: 10),
                 const Expanded(
-                  child: Text('Mijn recepten',
+                  child: Text('Recepten',
                       style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.4)),
                 ),
                 PopupMenuButton<int>(

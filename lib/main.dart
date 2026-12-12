@@ -21,7 +21,7 @@ class ReceptenApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final accent = context.select<AppState, Color>((s) => s.accent);
     return MaterialApp(
-      title: 'Mijn recepten',
+      title: 'Recepten',
       debugShowCheckedModeBanner: false,
       theme: bouwThema(accent),
       home: const AppShell(),

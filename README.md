@@ -1,4 +1,4 @@
-# Mijn recepten
+# Recepten
 
 Recepten verzamelen, plannen en koken. Een Flutter-app voor Android, met een webversie
 die iPhone- en iPad-gebruikers op hun beginscherm kunnen zetten.

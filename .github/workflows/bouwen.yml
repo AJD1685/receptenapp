@@ -64,18 +64,18 @@ jobs:
 
       - name: APK en downloadpagina bij de website zetten
         run: |
-          cp build/app/outputs/flutter-apk/app-release.apk build/web/mijn-recepten.apk
+          cp build/app/outputs/flutter-apk/app-release.apk build/web/recepten.apk
           mkdir -p build/web/android
           cat > build/web/android/index.html <<'HTML'
           <!doctype html>
           <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-          <title>Mijn recepten voor Android</title>
+          <title>Recepten voor Android</title>
           <style>body{font-family:system-ui,sans-serif;max-width:480px;margin:40px auto;padding:0 20px;color:#1B1F23}
           a.knop{display:block;text-align:center;background:#0E7C7B;color:#fff;padding:16px;border-radius:14px;text-decoration:none;font-weight:600;font-size:18px}
           p{line-height:1.5;color:#5F6B76}</style></head>
-          <body><h1>Mijn recepten</h1>
+          <body><h1>Recepten</h1>
           <p>Nieuwste versie voor Android.</p>
-          <a class="knop" href="../mijn-recepten.apk">Download de app (APK)</a>
+          <a class="knop" href="../recepten.apk">Download de app (APK)</a>
           <p>Open het bestand na het downloaden en kies <b>Installeren</b>. Een nieuwe versie installeert over de oude heen; je recepten blijven bewaard.</p>
           </body></html>
           HTML
@@ -84,7 +84,7 @@ jobs:
       - name: APK ook als los bestand bewaren
         uses: actions/upload-artifact@v4
         with:
-          name: mijn-recepten-apk
+          name: recepten-apk
           path: build/app/outputs/flutter-apk/app-release.apk
 
       - uses: actions/upload-pages-artifact@v3
