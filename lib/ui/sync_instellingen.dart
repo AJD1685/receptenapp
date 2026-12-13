@@ -118,46 +118,67 @@ class SyncInstellingen extends StatelessWidget {
 
   Future<void> _nodigUit(BuildContext context, SyncDienst sync) async {
     final messenger = ScaffoldMessenger.of(context);
-    String link;
+    final Uitnodiging uitnodiging;
     try {
-      link = await sync.maakUitnodiging(webAppAdres);
+      uitnodiging = await sync.maakUitnodiging();
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(foutTekst(e))));
       return;
     }
     if (!context.mounted) return;
+    final accent = context.read<AppState>().accent;
+    final code = uitnodiging.leesbaar;
+    final link = uitnodiging.alsLink(webAppAdres, standaardServer: standaardServer);
+    final bericht =
+        'Je bent uitgenodigd voor de Recepten-app!\n\n'
+        'Uitnodigingscode: $code\n\n'
+        'Open de app, ga naar Instellingen → Synchroniseren → Account maken en vul de code in. '
+        'Of open deze link: $link\n\n'
+        'De code werkt één keer en is 7 dagen geldig.';
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Uitnodiging'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Stuur deze link naar wie je wilt uitnodigen. Hij werkt één keer en is 7 dagen geldig.'),
+            const Text('Geef deze code aan wie je wilt uitnodigen. Hij werkt één keer en is 7 dagen geldig.'),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              decoration: BoxDecoration(color: tegelKleurLicht(accent), borderRadius: BorderRadius.circular(14)),
+              child: SelectableText(
+                code,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: 3, color: accent),
+              ),
+            ),
             const SizedBox(height: 12),
-            SelectableText(link, style: const TextStyle(fontSize: 12.5, color: gedempt)),
+            const Text(
+              'Met "Delen" stuur je de code samen met een link waarmee de webapp direct het juiste scherm opent.',
+              style: TextStyle(fontSize: 12.5, color: gedempt),
+            ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: link));
+              await Clipboard.setData(ClipboardData(text: code));
               if (context.mounted) Navigator.pop(context);
-              messenger.showSnackBar(const SnackBar(content: Text('Link gekopieerd.')));
+              messenger.showSnackBar(const SnackBar(content: Text('Code gekopieerd.')));
             },
-            child: const Text('Kopiëren'),
+            child: const Text('Code kopiëren'),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: accent),
             onPressed: () async {
               Navigator.pop(context);
               try {
-                await SharePlus.instance.share(
-                  ShareParams(text: 'Je bent uitgenodigd voor de Recepten-app. Maak hier je account: $link'),
-                );
+                await SharePlus.instance.share(ShareParams(text: bericht));
               } catch (_) {
-                await Clipboard.setData(ClipboardData(text: link));
-                messenger.showSnackBar(const SnackBar(content: Text('Link gekopieerd.')));
+                await Clipboard.setData(ClipboardData(text: bericht));
+                messenger.showSnackBar(const SnackBar(content: Text('Uitnodiging gekopieerd.')));
               }
             },
             child: const Text('Delen'),

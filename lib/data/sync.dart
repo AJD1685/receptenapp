@@ -26,24 +26,45 @@ StoreRef<String, Object?> _store(String soort) => StoreRef<String, Object?>(soor
 
 String _sleutel(String soort, String sleutel) => '$soort|$sleutel';
 
-/// Wat een uitnodigingslink bevat.
+/// Een uitnodiging: voor welke server en met welke code.
 class Uitnodiging {
   const Uitnodiging({required this.server, required this.code});
   final String server;
   final String code;
 
-  /// Leest een link als `https://…/receptenapp/?server=https://x.duckdns.org&uitnodiging=abc`.
-  static Uitnodiging? uitLink(String tekst) {
+  /// Leest een link als `https://…/receptenapp/?uitnodiging=K7P4Q9XM`
+  /// (eventueel met `&server=https://x.duckdns.org`).
+  static Uitnodiging? uitLink(String tekst, {required String standaardServer}) {
     final uri = Uri.tryParse(tekst.trim());
-    if (uri == null) return null;
-    final server = uri.queryParameters['server'];
-    final code = uri.queryParameters['uitnodiging'];
-    if (server == null || code == null || server.isEmpty || code.isEmpty) return null;
-    return Uitnodiging(server: normaliseerServer(server), code: code);
+    final code = uri?.queryParameters['uitnodiging'];
+    if (code == null || code.isEmpty) return null;
+    final server = uri!.queryParameters['server'];
+    return Uitnodiging(
+      server: normaliseerServer(server == null || server.isEmpty ? standaardServer : server),
+      code: code,
+    );
   }
 
-  String alsLink(String webapp) =>
-      Uri.parse(webapp).replace(queryParameters: {'server': server, 'uitnodiging': code}).toString();
+  /// Leest wat iemand invult: een code ("K7P4-Q9XM") of een hele link.
+  static Uitnodiging? uitTekst(String tekst, {required String standaardServer}) {
+    final t = tekst.trim();
+    if (t.contains('uitnodiging=')) return uitLink(t, standaardServer: standaardServer);
+    final code = t.replaceAll(RegExp(r'\s'), '');
+    if (code.length < 6 || code.contains('/') || code.contains('.')) return null;
+    return Uitnodiging(server: normaliseerServer(standaardServer), code: code);
+  }
+
+  /// De code zoals je hem voorleest: "K7P4-Q9XM".
+  String get leesbaar => code.length == 8 ? '${code.substring(0, 4)}-${code.substring(4)}' : code;
+
+  String alsLink(String webapp, {required String standaardServer}) => Uri.parse(webapp)
+      .replace(
+        queryParameters: {
+          if (normaliseerServer(server) != normaliseerServer(standaardServer)) 'server': server,
+          'uitnodiging': code,
+        },
+      )
+      .toString();
 }
 
 /// "x.duckdns.org" → "https://x.duckdns.org" (zonder / aan het eind).
@@ -289,10 +310,10 @@ class SyncDienst extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Maakt een nieuwe uitnodigingslink (alleen voor beheerders).
-  Future<String> maakUitnodiging(String webapp) async {
+  /// Maakt een nieuwe uitnodiging (alleen voor beheerders).
+  Future<Uitnodiging> maakUitnodiging() async {
     final r = await _pb!.collection('uitnodigingen').create(body: {});
-    return Uitnodiging(server: server!, code: r.getStringValue('code')).alsLink(webapp);
+    return Uitnodiging(server: server!, code: r.getStringValue('code'));
   }
 
   // ---------------------------------------------------------------- synchroniseren

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../app_state.dart';
 import '../data/sync.dart';
+import '../versie.dart';
 import 'account_scherm.dart';
 import 'favorites_screen.dart';
 import 'feedback.dart';
@@ -60,7 +61,7 @@ class _AppShellState extends State<AppShell> {
 
   /// Webapp geopend via een uitnodigingslink: meteen het scherm om een account te maken.
   void _openUitnodiging() {
-    final uitnodiging = Uitnodiging.uitLink(Uri.base.toString());
+    final uitnodiging = Uitnodiging.uitLink(Uri.base.toString(), standaardServer: standaardServer);
     if (uitnodiging == null || context.read<AppState>().sync.verbonden) return;
     _kies(4);
     Navigator.of(context).push(scherm('Synchroniseren', AccountScherm(uitnodiging: uitnodiging)));

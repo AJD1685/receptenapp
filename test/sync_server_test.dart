@@ -111,10 +111,16 @@ void main() {
       expect((await _recepten.record('r1').get(c.db))?['naam'], 'Versie B');
 
       // Uitnodiging maken als beheerder.
-      final link = await a.sync.maakUitnodiging('https://ajd1685.github.io/receptenapp/');
-      final u = Uitnodiging.uitLink(link)!;
+      final u = await a.sync.maakUitnodiging();
       expect(u.server, _server);
-      expect(u.code.length, 24);
+      expect(u.code, matches(RegExp(r'^[2-9A-HJKMNP-Z]{8}$')));
+
+      // Met de korte code, in kleine letters en met streepje, een account maken.
+      final e = await _Apparaat.nieuw();
+      await _rust();
+      await e.sync.accountMaken(adres: _server!, code: u.leesbaar.toLowerCase(), email: 'kort$email', wachtwoord: ww);
+      expect(e.sync.verbonden, isTrue);
+      expect(e.sync.beheerder, isFalse);
 
       // Uitloggen: recepten blijven staan.
       await c.sync.uitloggen();
