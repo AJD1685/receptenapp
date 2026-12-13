@@ -28,7 +28,7 @@ void main() {
     expect(find.text('Categorieën'), findsOneWidget);
     expect(find.text('Hoofdgerecht'), findsOneWidget);
     expect(find.text('Slowcooker'), findsOneWidget);
-    expect(find.text('Alle'), findsOneWidget);
+    expect(find.text('Alle recepten'), findsOneWidget);
     for (final tab in ['Start', 'Favorieten', 'Planner', 'Winkelen', 'Instellingen']) {
       expect(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)), findsOneWidget);
     }

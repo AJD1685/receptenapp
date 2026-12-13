@@ -142,8 +142,38 @@ class _HomeScreenState extends State<HomeScreen> {
               RecipeList(recepten: state.zoek(term), leegTekst: 'Geen recepten gevonden.'),
             ] else ...[
               if (state.backupHerinnering) _BackupHerinnering(state: state),
-              const Text('Categorieën', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 10),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text('Categorieën', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  ),
+                  // Alle recepten: altijd in beeld, rechts naast de kop.
+                  Material(
+                    color: accent,
+                    borderRadius: BorderRadius.circular(20),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () => _open(null),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 7, 8, 7),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.menu_book_outlined, color: Colors.white, size: 18),
+                            const SizedBox(width: 7),
+                            Text(
+                              'Alle recepten',
+                              style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w600),
+                            ),
+                            const Icon(Icons.chevron_right, color: Colors.white, size: 20),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
               if (uitgelicht.isNotEmpty) ...[
                 // Hoofdgerecht en Slowcooker groot bovenaan; op een breed scherm rekken ze mee.
                 LayoutBuilder(
@@ -197,14 +227,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         accent: accent,
                         onTap: () => _open(c),
                       ),
-                  _CategorieTegel(
-                    naam: 'Alle',
-                    aantal: state.recepten.length,
-                    categorieId: 'alle',
-                    accent: accent,
-                    gevuld: true,
-                    onTap: () => _open(null),
-                  ),
                 ],
               ),
             ],
@@ -224,7 +246,6 @@ class _CategorieTegel extends StatelessWidget {
     required this.categorieId,
     required this.accent,
     required this.onTap,
-    this.gevuld = false,
     this.groot = false,
   });
 
@@ -233,13 +254,12 @@ class _CategorieTegel extends StatelessWidget {
   final String categorieId;
   final Color accent;
   final VoidCallback onTap;
-  final bool gevuld;
   final bool groot;
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: gevuld ? accent : tegelKleur(accent),
+      color: tegelKleur(accent),
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
