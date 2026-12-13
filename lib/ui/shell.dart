@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app_state.dart';
+import '../data/sync.dart';
+import 'account_scherm.dart';
 import 'favorites_screen.dart';
 import 'feedback.dart';
 import 'home_screen.dart';
@@ -43,6 +45,25 @@ class _AppShellState extends State<AppShell> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _maandelijkseBackup());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openUitnodiging());
+    // Terug in de app: meteen kijken of er iets veranderd is op een ander apparaat.
+    _levenscyclus = AppLifecycleListener(onResume: () => context.read<AppState>().sync.synchroniseer());
+  }
+
+  late final AppLifecycleListener _levenscyclus;
+
+  @override
+  void dispose() {
+    _levenscyclus.dispose();
+    super.dispose();
+  }
+
+  /// Webapp geopend via een uitnodigingslink: meteen het scherm om een account te maken.
+  void _openUitnodiging() {
+    final uitnodiging = Uitnodiging.uitLink(Uri.base.toString());
+    if (uitnodiging == null || context.read<AppState>().sync.verbonden) return;
+    _kies(4);
+    Navigator.of(context).push(scherm('Synchroniseren', AccountScherm(uitnodiging: uitnodiging)));
   }
 
   /// Android: één keer per maand stil een back-up in de gekozen map.

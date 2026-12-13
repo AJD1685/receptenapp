@@ -11,6 +11,7 @@ import 'package:sembast/sembast.dart';
 import 'data/backup.dart';
 import 'data/backup_map.dart';
 import 'data/fotozoeker.dart';
+import 'data/sync.dart';
 import 'data/models.dart';
 import 'data/repositories.dart';
 import 'data/seed.dart';
@@ -27,6 +28,9 @@ class AppState extends ChangeNotifier {
 
   final Database _db;
   final FotoZoeker fotoZoeker;
+
+  /// Synchroniseren met de eigen server (alleen actief na inloggen).
+  late final SyncDienst sync = SyncDienst(_db, naOntvangen: laad);
   final RecipeRepository _recepten;
   final CategoryRepository _categorieen;
   final SettingsRepository _instellingen;

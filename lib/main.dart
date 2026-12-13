@@ -11,6 +11,7 @@ Future<void> main() async {
   final db = await openAppDatabase();
   final state = AppState(db);
   await state.laad();
+  await state.sync.start();
   runApp(ChangeNotifierProvider.value(value: state, child: const ReceptenApp()));
 }
 

@@ -9,6 +9,7 @@ import 'backup_acties.dart';
 import 'categories_screen.dart';
 import 'recipe_detail_screen.dart' show datumTekst;
 import 'scherm.dart';
+import 'sync_instellingen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -67,6 +68,8 @@ class SettingsScreen extends StatelessWidget {
             accent: accent,
             onTap: () => Navigator.of(context).push(scherm('Categorieën beheren', const CategoriesScreen())),
           ),
+          const _Kop('Synchroniseren'),
+          const SyncInstellingen(),
           const _Kop('Back-up'),
           Text(
             state.laatsteBackup == null
