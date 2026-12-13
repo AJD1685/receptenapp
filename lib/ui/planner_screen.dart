@@ -46,10 +46,12 @@ class PlannerScreen extends StatelessWidget {
           final dag = DateTime(vandaag.year, vandaag.month, vandaag.day + i);
           final (hoofd, datum) = dagLabel(dag, vandaag);
           final gepland = state.geplandOp(dag);
+          final weekend = dag.weekday >= DateTime.saturday;
           return Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Material(
-              color: Colors.white,
+              // Zaterdag en zondag springen er net even uit met een licht kleurtje.
+              color: weekend ? Color.lerp(Colors.white, accent, 0.09) : Colors.white,
               borderRadius: BorderRadius.circular(16),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),

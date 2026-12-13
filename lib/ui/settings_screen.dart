@@ -131,6 +131,14 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
           ],
+          const _Kop('Foto’s'),
+          const Text(
+            'Nieuwe recepten krijgen automatisch een passende foto van Pixabay. '
+            'Hier zoek je in één keer foto’s voor alle recepten die er nog geen hebben.',
+            style: TextStyle(color: gedempt, fontSize: 13.5),
+          ),
+          const SizedBox(height: 12),
+          _FotosZoekenKnop(accent: accent),
           const _Kop('Testen'),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
@@ -209,4 +217,52 @@ class _Tegel extends StatelessWidget {
       trailing: const Icon(Icons.chevron_right, color: gedempt),
     ),
   );
+}
+
+class _FotosZoekenKnop extends StatefulWidget {
+  const _FotosZoekenKnop({required this.accent});
+  final Color accent;
+
+  @override
+  State<_FotosZoekenKnop> createState() => _FotosZoekenKnopState();
+}
+
+class _FotosZoekenKnopState extends State<_FotosZoekenKnop> {
+  String? _voortgang;
+
+  Future<void> _start() async {
+    final state = context.read<AppState>();
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _voortgang = 'Bezig…');
+    final n = await state.zoekFotosVoorAlle(
+      voortgang: (klaar, totaal) {
+        if (mounted) setState(() => _voortgang = 'Bezig: $klaar van $totaal');
+      },
+    );
+    if (mounted) setState(() => _voortgang = null);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(n == 0 ? 'Geen nieuwe foto’s gevonden.' : '$n foto’s toegevoegd.')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final zonder = context.select<AppState, int>((s) => s.recepten.where((r) => s.foto(r.id) == null).length);
+    return OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: widget.accent,
+        side: BorderSide(color: widget.accent),
+        minimumSize: const Size.fromHeight(48),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      icon: _voortgang == null
+          ? const Icon(Icons.image_search)
+          : const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+      label: Text(
+        _voortgang ??
+            (zonder == 0 ? 'Alle recepten hebben een foto' : 'Foto’s zoeken voor $zonder recepten zonder foto'),
+      ),
+      onPressed: _voortgang != null || zonder == 0 ? null : _start,
+    );
+  }
 }

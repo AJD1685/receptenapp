@@ -16,6 +16,7 @@ final _instellingen = StoreRef<String, Object?>('instellingen');
 /// Foto's apart van de recepten, als base64-tekst per recept-id.
 /// Zo werkt het hetzelfde op Android en in de webapp.
 final _fotos = StoreRef<String, String>('fotos');
+final _fotoBronnen = StoreRef<String, Map<String, Object?>>('fotobronnen');
 
 class RecipeRepository {
   RecipeRepository(this._db);
@@ -93,7 +94,19 @@ class PhotoRepository {
 
   Future<void> save(String receptId, Uint8List bytes) => _fotos.record(receptId).put(_db, base64Encode(bytes));
 
-  Future<void> delete(String receptId) => _fotos.record(receptId).delete(_db);
+  Future<void> delete(String receptId) async {
+    await _fotos.record(receptId).delete(_db);
+    await _fotoBronnen.record(receptId).delete(_db);
+  }
+
+  /// Van wie een gezochte foto is (fotograaf en pagina); eigen foto's hebben er geen.
+  Future<Map<String, Map<String, Object?>>> bronnen() async {
+    final records = await _fotoBronnen.find(_db);
+    return {for (final r in records) r.key: r.value};
+  }
+
+  Future<void> zetBron(String receptId, Map<String, Object?>? bron) =>
+      bron == null ? _fotoBronnen.record(receptId).delete(_db) : _fotoBronnen.record(receptId).put(_db, bron);
 }
 
 /// De stores die in een back-up gaan.
@@ -101,6 +114,7 @@ final backupStores = <String, StoreRef<String, Object?>>{
   'recepten': StoreRef<String, Object?>('recepten'),
   'categorieen': StoreRef<String, Object?>('categorieen'),
   'fotos': StoreRef<String, Object?>('fotos'),
+  'fotobronnen': StoreRef<String, Object?>('fotobronnen'),
   'instellingen': StoreRef<String, Object?>('instellingen'),
   'planner': StoreRef<String, Object?>('planner'),
 };

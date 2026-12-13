@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -12,6 +13,8 @@ import '../theme.dart';
 import 'categorie_icoon.dart';
 import 'recipe_detail_screen.dart';
 import 'scherm.dart';
+import '../data/fotozoeker.dart';
+import 'foto_kiezer.dart';
 
 const _achtergrond = Color(0xFFF7F8F9);
 
@@ -71,6 +74,7 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
   late List<_StapRegel> _stappen;
   Uint8List? _foto;
   bool _fotoGewijzigd = false;
+  FotoBron? _fotoBron;
   late String _begin;
   bool _naamFout = false;
 
@@ -96,6 +100,7 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
     _stappen = [for (final s in r?.stappen ?? const <String>[]) _StapRegel(s)];
     if (_stappen.isEmpty) _stappen = [_StapRegel()];
     _foto = r == null ? null : _state.foto(r.id);
+    _fotoBron = r == null ? null : _state.fotoBronnen[r.id];
     _begin = _momentopname();
     for (final c in [_snijden, _koken, _bakken]) {
       c.addListener(() => setState(() {}));
@@ -190,13 +195,26 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
       gewijzigd: DateTime.now(),
     );
     await _state.bewaar(recept);
-    if (_fotoGewijzigd) await _state.zetFoto(recept.id, _foto);
+    if (_fotoGewijzigd) await _state.zetFoto(recept.id, _foto, bron: _fotoBron);
+    // Nieuw recept zonder foto: op de achtergrond een passende foto zoeken.
+    if (_nieuw && _foto == null) unawaited(_state.zoekFotoVoor(recept.id).catchError((_) => false));
     if (!mounted) return;
     if (_nieuw) {
       Navigator.of(context).pushReplacement(scherm('Recept: ${recept.naam}', RecipeDetailScreen(receptId: recept.id)));
     } else {
       Navigator.of(context).pop();
     }
+  }
+
+  Future<void> _zoekFoto() async {
+    final naam = _naam.text.trim();
+    final keuze = await kiesOnlineFoto(context, zoekterm: naam.isEmpty ? 'gerecht' : naam);
+    if (keuze == null || !mounted) return;
+    setState(() {
+      _foto = keuze.$1;
+      _fotoBron = keuze.$2;
+      _fotoGewijzigd = true;
+    });
   }
 
   Future<void> _kiesFoto(ImageSource bron) async {
@@ -206,6 +224,7 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
       final bytes = await bestand.readAsBytes();
       setState(() {
         _foto = bytes;
+        _fotoBron = null;
         _fotoGewijzigd = true;
       });
     } catch (_) {
@@ -364,11 +383,17 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
                         runSpacing: 8,
                         children: [
                           _KleineKnop(
-                            tekst: _foto == null ? 'Foto kiezen' : 'Foto wijzigen',
+                            tekst: 'Eigen foto',
                             icoon: Icons.photo_library_outlined,
                             accent: accent,
                             omlijnd: true,
                             onTap: () => _kiesFoto(ImageSource.gallery),
+                          ),
+                          _KleineKnop(
+                            tekst: _fotoBron != null ? 'Andere foto zoeken' : 'Foto zoeken',
+                            icoon: Icons.image_search,
+                            accent: accent,
+                            onTap: _zoekFoto,
                           ),
                           if (!kIsWeb)
                             _KleineKnop(
@@ -384,6 +409,7 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
                               accent: accent,
                               onTap: () => setState(() {
                                 _foto = null;
+                                _fotoBron = null;
                                 _fotoGewijzigd = true;
                               }),
                             ),

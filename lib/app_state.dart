@@ -10,20 +10,23 @@ import 'package:sembast/sembast.dart';
 
 import 'data/backup.dart';
 import 'data/backup_map.dart';
+import 'data/fotozoeker.dart';
 import 'data/models.dart';
 import 'data/repositories.dart';
 import 'data/seed.dart';
 import 'theme.dart';
 
 class AppState extends ChangeNotifier {
-  AppState(this._db)
-    : _recepten = RecipeRepository(_db),
+  AppState(this._db, {FotoZoeker? fotoZoeker})
+    : fotoZoeker = fotoZoeker ?? FotoZoeker(),
+      _recepten = RecipeRepository(_db),
       _categorieen = CategoryRepository(_db),
       _instellingen = SettingsRepository(_db),
       _fotoOpslag = PhotoRepository(_db),
       _plannerOpslag = PlannerRepository(_db);
 
   final Database _db;
+  final FotoZoeker fotoZoeker;
   final RecipeRepository _recepten;
   final CategoryRepository _categorieen;
   final SettingsRepository _instellingen;
@@ -48,6 +51,9 @@ class AppState extends ChangeNotifier {
   Map<String, Uint8List> fotos = {};
 
   Uint8List? foto(String receptId) => fotos[receptId];
+
+  /// Fotograaf van gezochte foto's, per recept-id.
+  Map<String, FotoBron> fotoBronnen = {};
 
   Color get accent => accentKleuren[accentIndex].kleur;
 
@@ -92,6 +98,7 @@ class AppState extends ChangeNotifier {
     categorieen = await _categorieen.all();
     recepten = await _recepten.all();
     fotos = await _fotoOpslag.all();
+    fotoBronnen = {for (final e in (await _fotoOpslag.bronnen()).entries) e.key: FotoBron.fromJson(e.value)};
     recepten.sort((a, b) => a.naam.toLowerCase().compareTo(b.naam.toLowerCase()));
     final index = await _instellingen.accentIndex();
     accentIndex = index.clamp(0, accentKleuren.length - 1);
@@ -138,6 +145,7 @@ class AppState extends ChangeNotifier {
     await _recepten.delete(id);
     await _fotoOpslag.delete(id);
     fotos.remove(id);
+    fotoBronnen.remove(id);
     for (final dag in [...planning.keys]) {
       if (planning[dag]!.contains(id)) await _zetDag(dag, [...planning[dag]!]..remove(id));
     }
@@ -149,15 +157,56 @@ class AppState extends ChangeNotifier {
   }
 
   /// Zet of verwijdert (bij null) de foto van een recept.
-  Future<void> zetFoto(String receptId, Uint8List? bytes) async {
+  /// [bron]: van wie de foto is (bij een gezochte foto); null bij een eigen foto.
+  Future<void> zetFoto(String receptId, Uint8List? bytes, {FotoBron? bron}) async {
     if (bytes == null) {
       await _fotoOpslag.delete(receptId);
       fotos = {...fotos}..remove(receptId);
+      fotoBronnen = {...fotoBronnen}..remove(receptId);
     } else {
       await _fotoOpslag.save(receptId, bytes);
+      await _fotoOpslag.zetBron(receptId, bron?.toJson());
       fotos = {...fotos, receptId: bytes};
+      fotoBronnen = {...fotoBronnen}..remove(receptId);
+      if (bron != null) fotoBronnen[receptId] = bron;
     }
     notifyListeners();
+  }
+
+  /// Zoekt een passende foto voor een recept zonder foto. Geeft true als het lukte.
+  Future<bool> zoekFotoVoor(String receptId) async {
+    final r = recepten.where((x) => x.id == receptId).firstOrNull;
+    if (r == null || fotos.containsKey(receptId)) return false;
+    final soort = categorie(r.subcategorieId)?.naam ?? categorie(r.categorieId)?.naam;
+    final treffer = await fotoZoeker.besteVoor(r, soortNaam: soort);
+    if (treffer == null) return false;
+    final bytes = await fotoZoeker.download(treffer);
+    // Intussen zelf een foto gekozen of het recept verwijderd? Dan niets doen.
+    if (fotos.containsKey(receptId) || !recepten.any((x) => x.id == receptId)) return false;
+    await zetFoto(
+      receptId,
+      bytes,
+      bron: FotoBron(fotograaf: treffer.fotograaf, pagina: treffer.pagina),
+    );
+    return true;
+  }
+
+  /// Zoekt foto's voor alle recepten zonder foto; geeft het aantal gevonden foto's.
+  Future<int> zoekFotosVoorAlle({void Function(int klaar, int totaal)? voortgang}) async {
+    final zonder = [
+      for (final r in recepten)
+        if (!fotos.containsKey(r.id)) r.id,
+    ];
+    var gevonden = 0;
+    for (var i = 0; i < zonder.length; i++) {
+      try {
+        if (await zoekFotoVoor(zonder[i])) gevonden++;
+      } catch (_) {
+        // Eén mislukte zoekopdracht stopt de rest niet.
+      }
+      voortgang?.call(i + 1, zonder.length);
+    }
+    return gevonden;
   }
 
   // ---- Categorieën beheren ----

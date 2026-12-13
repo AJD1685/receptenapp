@@ -223,6 +223,22 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                           child: CategorieIcoon(categorieId: recept.categorieId, accent: accent, grootte: 130),
                         ),
                       ),
+                    if (foto != null && state.fotoBronnen[recept.id] != null)
+                      Positioned(
+                        right: 12,
+                        bottom: 32,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0x66000000),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            'Foto: ${state.fotoBronnen[recept.id]!.fotograaf} via Pixabay',
+                            style: const TextStyle(color: Colors.white, fontSize: 11),
+                          ),
+                        ),
+                      ),
                     const Positioned(
                       left: 0,
                       right: 0,

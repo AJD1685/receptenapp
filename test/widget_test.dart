@@ -227,6 +227,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Kies voor mij'));
     await tester.pumpAndSettle();
+    // 'Maakt niet uit' zoekt alleen in de hoofdgerechten (dus niet de slowcooker of het ontbijt).
+    expect(find.text('Er past 1 recept.'), findsOneWidget);
     await tester.tap(find.widgetWithText(ChoiceChip, 'Tot 20 min'));
     await tester.pumpAndSettle();
     expect(find.text('Er past 1 recept.'), findsOneWidget);

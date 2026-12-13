@@ -40,7 +40,6 @@ class _KiesVoorMij extends StatefulWidget {
 }
 
 class _KiesVoorMijState extends State<_KiesVoorMij> {
-  String? _hoofd;
   String? _sub;
   int? _maxMinuten;
   VleesVisVega? _soort;
@@ -59,8 +58,12 @@ class _KiesVoorMijState extends State<_KiesVoorMij> {
     _dag = widget.beginDag ?? _dagen.firstWhere((d) => state.geplandOp(d).isEmpty, orElse: () => _dagen.first);
   }
 
-  Wensen get _wensen =>
-      Wensen(categorieId: _sub ?? _hoofd, maxMinuten: _maxMinuten, soort: _soort, afwisseling: _afwisseling);
+  Wensen get _wensen => Wensen(
+    categorieId: _sub ?? (context.read<AppState>().categorie('hoofdgerecht')?.id),
+    maxMinuten: _maxMinuten,
+    soort: _soort,
+    afwisseling: _afwisseling,
+  );
 
   void _wijzig(VoidCallback f) => setState(() {
     f();
@@ -78,16 +81,9 @@ class _KiesVoorMijState extends State<_KiesVoorMij> {
     final state = context.watch<AppState>();
     final accent = state.accent;
     final passend = passendeRecepten(state.recepten, _wensen, recentGepland: state.recentGepland());
-    final metRecepten = [
-      for (final c in state.hoofdcategorieen)
-        if (state.aantalRecepten(c.id) > 0) c,
-    ];
-    final subs = _hoofd == null
-        ? const <Category>[]
-        : [
-            for (final s in state.subcategorieenVan(_hoofd!))
-              if (state.aantalRecepten(s.id) > 0) s,
-          ];
+    // De subcategorieën die onder Hoofdgerecht zijn aangemaakt (Pasta, Risotto, …).
+    final hoofdgerecht = state.categorie('hoofdgerecht');
+    final subs = hoofdgerecht == null ? const <Category>[] : state.subcategorieenVan(hoofdgerecht.id);
 
     Widget keuze(String tekst, bool gekozen, VoidCallback onTap) => ChoiceChip(
       label: Text(tekst),
@@ -136,22 +132,10 @@ class _KiesVoorMijState extends State<_KiesVoorMij> {
             for (final d in _dagen)
               keuze(_kortLabel(d), alleenDag(d) == alleenDag(_dag), () => _wijzig(() => _dag = d)),
           ]),
-          groep('Soort gerecht', [
-            keuze('Maakt niet uit', _hoofd == null, () => _wijzig(() => _hoofd = _sub = null)),
-            for (final c in metRecepten)
-              keuze(
-                c.naam,
-                _hoofd == c.id,
-                () => _wijzig(() {
-                  _hoofd = c.id;
-                  _sub = null;
-                }),
-              ),
-          ]),
           if (subs.isNotEmpty)
-            groep('Welke ${state.categorie(_hoofd)!.naam.toLowerCase()}?', [
+            groep(hoofdgerecht!.naam, [
               keuze('Maakt niet uit', _sub == null, () => _wijzig(() => _sub = null)),
-              for (final s in subs) keuze(s.naam, _sub == s.id, () => _wijzig(() => _sub = s.id)),
+              for (final c in subs) keuze(c.naam, _sub == c.id, () => _wijzig(() => _sub = c.id)),
             ]),
           groep('Bereidingstijd', [
             for (final (tekst, min) in _tijden)

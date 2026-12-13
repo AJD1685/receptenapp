@@ -31,6 +31,9 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
+/// Deze categorieën staan als grote tegels bovenaan.
+const _uitgelichtIds = {'hoofdgerecht', 'slowcooker'};
+
 class _HomeScreenState extends State<HomeScreen> {
   final _zoek = TextEditingController();
 
@@ -47,6 +50,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
+    final uitgelicht = [
+      for (final c in state.hoofdcategorieen)
+        if (_uitgelichtIds.contains(c.id)) c,
+    ];
     final accent = state.accent;
     final term = _zoek.text.trim();
 
@@ -62,7 +69,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(color: zacht(accent), borderRadius: BorderRadius.circular(11)),
-                  child: Icon(Icons.soup_kitchen_outlined, color: accent, size: 20),
+                  child: Center(child: KoksmutsIcoon(accent: accent, grootte: 22)),
                 ),
                 const SizedBox(width: 10),
                 const Expanded(
@@ -137,6 +144,41 @@ class _HomeScreenState extends State<HomeScreen> {
               if (state.backupHerinnering) _BackupHerinnering(state: state),
               const Text('Categorieën', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               const SizedBox(height: 10),
+              if (uitgelicht.isNotEmpty) ...[
+                // Hoofdgerecht en Slowcooker groot bovenaan; op een breed scherm rekken ze mee.
+                LayoutBuilder(
+                  builder: (context, maat) => SizedBox(
+                    height: (maat.maxWidth * 0.44).clamp(140, 210).toDouble(),
+                    child: Row(
+                      children: [
+                        for (final (i, c) in uitgelicht.indexed) ...[
+                          if (i > 0) const SizedBox(width: 10),
+                          Expanded(
+                            child: _CategorieTegel(
+                              naam: c.naam,
+                              aantal: state.receptenIn(c.id).length,
+                              categorieId: c.id,
+                              accent: accent,
+                              groot: true,
+                              onTap: () => _open(c),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                  child: Container(
+                    height: 1.5,
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.22),
+                      borderRadius: BorderRadius.circular(1),
+                    ),
+                  ),
+                ),
+              ],
               GridView.count(
                 // Telefoon: 3 naast elkaar; op een breed scherm (webapp) meer, zodat de tegels niet enorm worden.
                 crossAxisCount: math.max(3, (MediaQuery.sizeOf(context).width - 32) ~/ 190),
@@ -147,13 +189,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 physics: const NeverScrollableScrollPhysics(),
                 children: [
                   for (final c in state.hoofdcategorieen)
-                    _CategorieTegel(
-                      naam: c.naam,
-                      aantal: state.receptenIn(c.id).length,
-                      categorieId: c.id,
-                      accent: accent,
-                      onTap: () => _open(c),
-                    ),
+                    if (!uitgelicht.contains(c))
+                      _CategorieTegel(
+                        naam: c.naam,
+                        aantal: state.receptenIn(c.id).length,
+                        categorieId: c.id,
+                        accent: accent,
+                        onTap: () => _open(c),
+                      ),
                   _CategorieTegel(
                     naam: 'Alle',
                     aantal: state.recepten.length,
@@ -182,6 +225,7 @@ class _CategorieTegel extends StatelessWidget {
     required this.accent,
     required this.onTap,
     this.gevuld = false,
+    this.groot = false,
   });
 
   final String naam;
@@ -190,6 +234,7 @@ class _CategorieTegel extends StatelessWidget {
   final Color accent;
   final VoidCallback onTap;
   final bool gevuld;
+  final bool groot;
 
   @override
   Widget build(BuildContext context) {
@@ -208,15 +253,17 @@ class _CategorieTegel extends StatelessWidget {
                     categorieId: categorieId,
                     accent: accent,
                     // Telefoon: tot 66; op een groot scherm (webapp) groeit het icoon mee met de tegel.
-                    grootte: (maat.maxHeight - 8).clamp(40, math.max(66.0, maat.maxWidth * 0.55)).toDouble(),
+                    grootte: groot
+                        ? (maat.maxHeight - 14).clamp(50, 130).toDouble()
+                        : (maat.maxHeight - 8).clamp(40, math.max(66.0, maat.maxWidth * 0.55)).toDouble(),
                   ),
                 ),
               ),
             ),
             Container(
-              height: 36,
+              height: groot ? 42 : 36,
               color: accent,
-              padding: const EdgeInsets.symmetric(horizontal: 9),
+              padding: EdgeInsets.symmetric(horizontal: groot ? 12 : 9),
               child: Row(
                 children: [
                   Expanded(
@@ -225,13 +272,13 @@ class _CategorieTegel extends StatelessWidget {
                       softWrap: false,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600),
+                      style: TextStyle(color: Colors.white, fontSize: groot ? 15 : 12.5, fontWeight: FontWeight.w600),
                     ),
                   ),
                   const SizedBox(width: 6),
                   Text(
                     '$aantal',
-                    style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600),
+                    style: TextStyle(color: Colors.white, fontSize: groot ? 15 : 12.5, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
