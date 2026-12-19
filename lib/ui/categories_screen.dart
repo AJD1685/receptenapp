@@ -36,7 +36,7 @@ class CategoriesScreen extends StatelessWidget {
         header: const Padding(
           padding: EdgeInsets.only(bottom: 10),
           child: Text(
-            'Sleep een categorie aan het greepje om de volgorde op het beginscherm te veranderen.',
+            'Sleep een categorie aan het greepje om de volgorde op het beginscherm te veranderen. De bovenste twee staan daar als grote tegels.',
             style: TextStyle(color: gedempt, fontSize: 13),
           ),
         ),

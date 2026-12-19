@@ -107,12 +107,12 @@ void main() {
     await openPuttanesca(tester);
     await tester.tap(find.byTooltip('Bewerken'));
     await tester.pumpAndSettle();
-    expect(find.text('Recept bewerken'), findsOneWidget);
+    expect(find.text('Bewerken'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextField, 'Pasta puttanesca'), 'Pasta puttanesca extra');
     await tester.tap(find.text('Opslaan'));
     await tester.pumpAndSettle();
     expect(find.text('Pasta puttanesca extra'), findsOneWidget);
-    expect(find.text('Recept bewerken'), findsNothing);
+    expect(find.text('Bewerken'), findsNothing);
   });
 
   testWidgets('nieuw recept via het plusje', (tester) async {

@@ -5,11 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app_state.dart';
+import '../data/delen.dart';
 import '../data/sync.dart';
 import '../versie.dart';
 import 'account_scherm.dart';
 import 'favorites_screen.dart';
 import 'feedback.dart';
+import 'gedeeld_recept_scherm.dart';
 import 'home_screen.dart';
 import 'importeer_scherm.dart';
 import 'placeholder_screen.dart';
@@ -50,6 +52,7 @@ class _AppShellState extends State<AppShell> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _maandelijkseBackup());
     WidgetsBinding.instance.addPostFrameCallback((_) => _openUitnodiging());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openGedeeldRecept());
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       _importKanaal.setMethodCallHandler((call) async {
         if (call.method == 'gedeeld') await _haalGedeeld();
@@ -91,6 +94,13 @@ class _AppShellState extends State<AppShell> {
     if (uitnodiging == null || context.read<AppState>().sync.verbonden) return;
     _kies(4);
     Navigator.of(context).push(scherm('Synchroniseren', AccountScherm(uitnodiging: uitnodiging)));
+  }
+
+  /// Webapp geopend via een deellink: het gedeelde recept tonen.
+  void _openGedeeldRecept() {
+    final link = DeelLink.uitLink(Uri.base.toString(), standaardServer: standaardServer);
+    if (link == null) return;
+    _navigators[0].currentState?.push(scherm('Gedeeld recept', GedeeldReceptScherm(link: link)));
   }
 
   /// Android: één keer per maand stil een back-up in de gekozen map.

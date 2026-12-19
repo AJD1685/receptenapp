@@ -305,8 +305,8 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Recept verwijderen?'),
-        content: Text('"${r.naam}" wordt definitief verwijderd. Dit kun je niet ongedaan maken.'),
+        title: Text(r.naam),
+        content: const Text('Weet je zeker dat je het recept wilt verwijderen?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuleren')),
           TextButton(
@@ -348,10 +348,16 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
           ),
           centerTitle: true,
           title: Text(
-            widget.voorstel != null ? 'Controleren' : (_nieuw ? 'Nieuw recept' : 'Recept bewerken'),
+            widget.voorstel != null ? 'Controleren' : (_nieuw ? 'Nieuw recept' : 'Bewerken'),
             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
           actions: [
+            if (!_nieuw)
+              IconButton(
+                onPressed: _verwijder,
+                tooltip: 'Recept verwijderen',
+                icon: const Icon(Icons.delete_outline, color: Color(0xFFB42318)),
+              ),
             Padding(
               padding: const EdgeInsets.only(right: 12),
               child: FilledButton(

@@ -31,9 +31,6 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-/// Deze categorieën staan als grote tegels bovenaan.
-const _uitgelichtIds = {'hoofdgerecht', 'slowcooker'};
-
 class _HomeScreenState extends State<HomeScreen> {
   final _zoek = TextEditingController();
 
@@ -50,10 +47,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final uitgelicht = [
-      for (final c in state.hoofdcategorieen)
-        if (_uitgelichtIds.contains(c.id)) c,
-    ];
+    // De eerste twee categorieën (volgorde via Instellingen → Categorieën) staan groot bovenaan.
+    final uitgelicht = state.hoofdcategorieen.take(2).toList();
     final accent = state.accent;
     final term = _zoek.text.trim();
 
@@ -173,7 +168,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 12),
               if (uitgelicht.isNotEmpty) ...[
-                // Hoofdgerecht en Slowcooker groot bovenaan; op een breed scherm rekken ze mee.
+                // De eerste twee groot bovenaan; op een breed scherm rekken ze mee.
                 LayoutBuilder(
                   builder: (context, maat) => SizedBox(
                     height: (maat.maxWidth * 0.44).clamp(140, 210).toDouble(),

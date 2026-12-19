@@ -1,15 +1,19 @@
 import 'dart:ui' as ui show ImageFilter;
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../app_state.dart';
+import '../data/delen.dart';
 import '../data/hoeveelheid.dart';
 import '../data/models.dart';
+import '../data/sync.dart' show foutTekst;
 import '../theme.dart';
+import '../versie.dart';
 import 'categorie_icoon.dart';
 import 'planner_screen.dart';
 import 'recipe_edit_screen.dart';
@@ -144,7 +148,37 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     if (!_state.recepten.any((r) => r.id == widget.receptId)) Navigator.of(context).pop();
   }
 
-  void _deel(Recipe recept, int personen) {
+  /// Ingelogd: een link naar het recept in de webapp. Anders (of als dat niet lukt) als tekst.
+  Future<void> _deel(Recipe recept, int personen) async {
+    final sync = _state.sync;
+    if (!sync.verbonden) return _deelAlsTekst(recept, personen);
+    String? naam(String? id) => _state.categorieen.where((c) => c.id == id).firstOrNull?.naam;
+    final melding = ScaffoldMessenger.of(context);
+    final String link;
+    try {
+      final id = await sync.deelRecept(
+        recept.id,
+        deelGegevens(recept, categorieNaam: naam(recept.categorieId), subcategorieNaam: naam(recept.subcategorieId)),
+        _state.foto(recept.id),
+      );
+      link = DeelLink(server: sync.server!, id: id).alsLink(webAppAdres, standaardServer: standaardServer);
+    } catch (e) {
+      melding.showSnackBar(
+        SnackBar(content: Text('Een link maken lukte niet: ${foutTekst(e)} Het recept wordt als tekst gedeeld.')),
+      );
+      return _deelAlsTekst(recept, personen);
+    }
+    try {
+      final r = await SharePlus.instance.share(ShareParams(text: '${recept.naam}\n$link', subject: recept.naam));
+      if (r.status != ShareResultStatus.unavailable) return;
+    } catch (_) {
+      // Geen deelmenu (bijvoorbeeld een browser op de computer): dan kopiëren.
+    }
+    await Clipboard.setData(ClipboardData(text: link));
+    melding.showSnackBar(const SnackBar(content: Text('Link naar het recept gekopieerd.')));
+  }
+
+  void _deelAlsTekst(Recipe recept, int personen) {
     final factor = personen / recept.personen;
     final b = StringBuffer()
       ..writeln(recept.naam)

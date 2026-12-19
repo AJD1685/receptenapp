@@ -10,6 +10,7 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart' show ChangeNotifier;
@@ -317,6 +318,43 @@ class SyncDienst extends ChangeNotifier {
   Future<Uitnodiging> maakUitnodiging() async {
     final r = await _pb!.collection('uitnodigingen').create(body: {});
     return Uitnodiging(server: server!, code: r.getStringValue('code'));
+  }
+
+  // ---------------------------------------------------------------- delen
+
+  /// Zet een kopie van een recept klaar voor een deellink en geeft de id terug.
+  /// Nog een keer delen werkt dezelfde kopie bij, dus de link blijft gelijk.
+  Future<String> deelRecept(String receptId, Map<String, Object?> data, Uint8List? foto) async {
+    final pb = _pb;
+    if (pb == null || !verbonden) throw StateError('Niet ingelogd');
+    final eigenaar = pb.authStore.record!.id;
+    final verzameling = pb.collection('gedeelde_recepten');
+    List<http.MultipartFile> bestanden() => [
+      if (foto != null)
+        http.MultipartFile.fromBytes(
+          'foto',
+          foto,
+          filename: 'foto${_extensie(base64Encode(foto.length > 12 ? foto.sublist(0, 12) : foto))}',
+        ),
+    ];
+    final bestaand = await _metGeduld(
+      () => verzameling.getList(perPage: 1, filter: pb.filter('receptId = {:id}', {'id': receptId})),
+    );
+    final RecordModel r;
+    if (bestaand.items.isEmpty) {
+      r = await _metGeduld(
+        () => verzameling.create(body: {'eigenaar': eigenaar, 'receptId': receptId, 'data': data}, files: bestanden()),
+      );
+    } else {
+      r = await _metGeduld(
+        () => verzameling.update(
+          bestaand.items.first.id,
+          body: {'data': data, if (foto == null) 'foto': null},
+          files: bestanden(),
+        ),
+      );
+    }
+    return r.id;
   }
 
   // ---------------------------------------------------------------- synchroniseren

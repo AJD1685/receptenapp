@@ -1,5 +1,5 @@
 /// Versie van de app, voor Instellingen en feedback. Houd gelijk aan pubspec.yaml.
-const appVersie = '0.8.0';
+const appVersie = '0.9.0';
 
 /// Het Formspree-formulier waar feedback heen gaat (het deel na formspree.io/f/).
 /// Leeg = nog niet ingesteld.
