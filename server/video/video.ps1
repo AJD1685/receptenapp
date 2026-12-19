@@ -1,6 +1,7 @@
 ﻿# Haalt van een video op social media de tekst op: titel, bijschrift en thumbnail,
 # en wat er in de video gezegd wordt. Eerst via de ondertitels van het platform
-# (snel); zijn die er niet, dan schrijft whisper.cpp de spraak zelf uit.
+# (snel); zijn die er niet en staat het recept ook niet in de beschrijving, dan
+# schrijft whisper.cpp de spraak zelf uit.
 #
 # Wordt aangeroepen door de Recepten-server (pb_hooks\importeren.pb.js) en schrijft
 # het resultaat als JSON naar <Map>\resultaat.json. Stopt altijd met code 0; een
@@ -82,6 +83,15 @@ if ($ondertitels) {
         $res.tekstBron = 'ondertitels'
         Klaar
     }
+}
+
+# Staat het recept al in de beschrijving (minstens 3 hoeveelheden zoals "250 g" of
+# "2 el")? Dan is uitschrijven niet nodig; dat scheelt minuten wachten.
+$eenheden = 'g|gr|gram|kg|kilo|mg|ml|cl|dl|l|liter|el|tl|eetlepels?|theelepels?|stuks?|tenen|teen|teentjes?|blikjes?|blik|snufje|scheutje|zakjes?|pak|bos|bosje|plakjes?|cups?|tbsp|tsp|oz'
+$hoeveelheden = [regex]::Matches($res.beschrijving, "(?<![\w.,])\d+(?:[.,/]\d+)?\s*(?:$eenheden)(?![\w])", 'IgnoreCase').Count
+if ($hoeveelheden -ge 3) {
+    $res.tekstBron = 'beschrijving'
+    Klaar
 }
 
 # 2. Geen ondertitels: zelf de spraak uitschrijven.
