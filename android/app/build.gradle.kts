@@ -53,7 +53,10 @@ android {
 
     buildTypes {
         val ondertekening = signingConfigs.getByName(if (sleutel.isEmpty) "debug" else "release")
-        release { signingConfig = ondertekening }
+        release {
+            signingConfig = ondertekening
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
         // Ook testversies via de kabel/wifi met dezelfde sleutel, zodat die
         // elkaar met de APK van GitHub kunnen afwisselen zonder je recepten te wissen.
         debug { signingConfig = ondertekening }

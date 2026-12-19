@@ -53,13 +53,19 @@ class _StapRegel {
 /// Recept toevoegen of bewerken: foto, naam, categorie, tijden,
 /// ingrediënten, bereidingsstappen, "Lekker erbij" en bron.
 class RecipeEditScreen extends StatefulWidget {
-  const RecipeEditScreen({super.key, this.recept, this.categorieId});
+  const RecipeEditScreen({super.key, this.recept, this.categorieId, this.voorstel, this.voorstelFoto});
 
   /// Het recept om te bewerken; null voor een nieuw recept.
   final Recipe? recept;
 
   /// Voorgekozen categorie bij een nieuw recept.
   final String? categorieId;
+
+  /// Een geïmporteerd recept om te controleren; wordt een nieuw recept.
+  final Recipe? voorstel;
+
+  /// De foto bij [voorstel], bijvoorbeeld de afbeelding van de website.
+  final Uint8List? voorstelFoto;
 
   @override
   State<RecipeEditScreen> createState() => _RecipeEditScreenState();
@@ -83,7 +89,7 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
   @override
   void initState() {
     super.initState();
-    final r = widget.recept;
+    final r = widget.recept ?? widget.voorstel;
     String tal(int v) => v == 0 ? '' : '$v';
     _naam = TextEditingController(text: r?.naam ?? '');
     _personen = TextEditingController(text: '${r?.personen ?? 4}');
@@ -99,9 +105,11 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
     if (_ingredienten.isEmpty) _ingredienten = [_IngRegel(), _IngRegel(), _IngRegel()];
     _stappen = [for (final s in r?.stappen ?? const <String>[]) _StapRegel(s)];
     if (_stappen.isEmpty) _stappen = [_StapRegel()];
-    _foto = r == null ? null : _state.foto(r.id);
-    _fotoBron = r == null ? null : _state.fotoBronnen[r.id];
-    _begin = _momentopname();
+    _foto = widget.recept == null ? widget.voorstelFoto : _state.foto(r!.id);
+    _fotoGewijzigd = widget.recept == null && _foto != null;
+    _fotoBron = widget.recept == null ? null : _state.fotoBronnen[r!.id];
+    // Een import is nog niet bewaard: bij teruggaan altijd eerst vragen.
+    _begin = widget.voorstel != null ? '' : _momentopname();
     for (final c in [_snijden, _koken, _bakken]) {
       c.addListener(() => setState(() {}));
     }
@@ -145,8 +153,12 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
     final weg = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Wijzigingen weggooien?'),
-        content: const Text('Wat je hebt aangepast wordt niet bewaard.'),
+        title: Text(widget.voorstel != null ? 'Recept niet bewaren?' : 'Wijzigingen weggooien?'),
+        content: Text(
+          widget.voorstel != null
+              ? 'Het geïmporteerde recept wordt dan niet toegevoegd.'
+              : 'Wat je hebt aangepast wordt niet bewaard.',
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Verder bewerken')),
           TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Weggooien')),
@@ -336,7 +348,7 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
           ),
           centerTitle: true,
           title: Text(
-            _nieuw ? 'Nieuw recept' : 'Recept bewerken',
+            widget.voorstel != null ? 'Controleren' : (_nieuw ? 'Nieuw recept' : 'Recept bewerken'),
             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
           actions: [

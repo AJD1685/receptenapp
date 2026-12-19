@@ -129,6 +129,9 @@ class SyncDienst extends ChangeNotifier {
   String get email => _pb?.authStore.record?.getStringValue('email') ?? '';
   bool get beheerder => _pb?.authStore.record?.getBoolValue('beheerder') ?? false;
 
+  /// De inlogsleutel voor eigen verzoeken aan de server (importeren); null als je niet bent ingelogd.
+  String? get sleutel => verbonden ? _pb!.authStore.token : null;
+
   /// Aantal wijzigingen dat nog verstuurd moet worden.
   Future<int> wachtend() => _wachtrij.count(_db);
 

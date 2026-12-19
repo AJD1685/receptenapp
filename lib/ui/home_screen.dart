@@ -10,18 +10,18 @@ import 'recipe_detail_screen.dart' show datumTekst;
 import 'backup_acties.dart';
 import 'categorie_icoon.dart';
 import 'category_screen.dart';
+import 'importeer_scherm.dart';
 import 'recipe_edit_screen.dart';
 import 'recipe_widgets.dart';
 import 'scherm.dart';
 
 /// De keuzes onder het plusje, met de fase waarin ze werken.
-const _toevoegMenu = <(String, IconData, String)>[
-  ('Nieuw recept', Icons.edit_note, ''),
-  ('Importeer recept van website', Icons.language, 'fase 4'),
-  ('Importeer van social media', Icons.share, 'fase 4'),
-  ('Recept van foto scannen', Icons.photo_camera_outlined, 'fase 4'),
-  ('Recept van pdf scannen', Icons.picture_as_pdf_outlined, 'fase 4'),
-  ('Recept toevoegen vanuit tekst', Icons.notes, 'fase 4'),
+const _toevoegMenu = <(String, IconData, ImportSoort?)>[
+  ('Nieuw recept', Icons.edit_note, null),
+  ('Van een website of social media', Icons.language, ImportSoort.link),
+  ('Tekst plakken', Icons.notes, ImportSoort.tekst),
+  ('Foto van een recept', Icons.photo_camera_outlined, ImportSoort.foto),
+  ('PDF', Icons.picture_as_pdf_outlined, ImportSoort.pdf),
 ];
 
 class HomeScreen extends StatefulWidget {
@@ -84,14 +84,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   color: Colors.white,
                   onSelected: (i) {
-                    final (naam, _, fase) = _toevoegMenu[i];
-                    if (fase.isEmpty) {
+                    final soort = _toevoegMenu[i].$3;
+                    if (soort == null) {
                       Navigator.of(context).push(scherm('Nieuw recept', const RecipeEditScreen()));
-                      return;
+                    } else {
+                      startImport(context, soort);
                     }
-                    ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(SnackBar(content: Text('"$naam" komt in $fase.')));
                   },
                   itemBuilder: (_) => [
                     for (var i = 0; i < _toevoegMenu.length; i++)

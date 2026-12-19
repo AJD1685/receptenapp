@@ -1,24 +1,109 @@
 package nl.ajd1685.receptenapp
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
 import android.net.Uri
+import android.os.Bundle
+import android.os.ParcelFileDescriptor
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
 /**
  * Een map die de gebruiker één keer kiest (Storage Access Framework), waar de app
  * daarna zelf back-ups in mag zetten en oude back-ups uit mag weghalen.
+ *
+ * Daarnaast: recepten die vanuit andere apps worden gedeeld (link, tekst, foto, PDF)
+ * en PDF-pagina's omzetten naar plaatjes voor de tekstherkenning.
  */
 class MainActivity : FlutterActivity() {
     private var wachtend: MethodChannel.Result? = null
     private val hoofd = Handler(Looper.getMainLooper())
+    private var importKanaal: MethodChannel? = null
+    private var gedeeld: Map<String, String?>? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) leesGedeeld(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (leesGedeeld(intent)) importKanaal?.invokeMethod("gedeeld", null)
+    }
+
+    /** Bewaart wat er gedeeld is, tot de app het ophaalt. */
+    private fun leesGedeeld(intent: Intent?): Boolean {
+        if (intent?.action != Intent.ACTION_SEND) return false
+        val type = intent.type ?: ""
+        if (type.startsWith("text/")) {
+            val tekst = listOfNotNull(
+                intent.getStringExtra(Intent.EXTRA_SUBJECT),
+                intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+            ).joinToString("\n")
+            gedeeld = mapOf("soort" to "tekst", "tekst" to tekst)
+            return true
+        }
+        @Suppress("DEPRECATION")
+        val bron = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM) ?: return false
+        return try {
+            val soort = if (type == "application/pdf") "pdf" else "foto"
+            val doel = File(cacheDir, "gedeeld-" + System.currentTimeMillis() + if (soort == "pdf") ".pdf" else ".jpg")
+            contentResolver.openInputStream(bron)!!.use { invoer -> doel.outputStream().use { invoer.copyTo(it) } }
+            gedeeld = mapOf("soort" to soort, "pad" to doel.absolutePath)
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** Zet de eerste pagina's van een PDF om in PNG-bestanden (voor de tekstherkenning). */
+    private fun pdfPaginas(pad: String, max: Int): List<String> {
+        val uit = mutableListOf<String>()
+        ParcelFileDescriptor.open(File(pad), ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+            PdfRenderer(fd).use { pdf ->
+                for (i in 0 until minOf(pdf.pageCount, max)) {
+                    pdf.openPage(i).use { pagina ->
+                        // Ongeveer 200 dpi: scherp genoeg voor tekstherkenning.
+                        val schaal = 200f / 72f
+                        val bitmap = Bitmap.createBitmap(
+                            (pagina.width * schaal).toInt(), (pagina.height * schaal).toInt(), Bitmap.Config.ARGB_8888
+                        )
+                        bitmap.eraseColor(Color.WHITE)
+                        pagina.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        val doel = File(cacheDir, "pdfpagina-" + System.currentTimeMillis() + "-" + i + ".png")
+                        doel.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                        bitmap.recycle()
+                        uit.add(doel.absolutePath)
+                    }
+                }
+            }
+        }
+        return uit
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        importKanaal = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "recepten/import").also {
+            it.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "haalGedeeld" -> {
+                        result.success(gedeeld)
+                        gedeeld = null
+                    }
+                    "pdfPaginas" -> opAchtergrond(result) {
+                        pdfPaginas(call.argument<String>("pad")!!, call.argument<Int>("max") ?: 3)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "recepten/backupmap")
             .setMethodCallHandler { call, result ->
                 val map = call.argument<String>("map")?.let(Uri::parse)

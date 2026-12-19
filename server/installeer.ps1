@@ -14,7 +14,9 @@
 #>
 param(
   [string]$Map = 'C:\ReceptenServer',
-  [string]$Herstel = ''
+  [string]$Herstel = '',
+  # Zonder het uitschrijven van video's (scheelt ongeveer 320 MB).
+  [switch]$ZonderVideo
 )
 
 $ErrorActionPreference = 'Stop'
@@ -31,6 +33,18 @@ $Caddy = @{
   Versie = '2.11.9'
   Url    = 'https://github.com/caddyserver/caddy/releases/download/v2.11.9/caddy_2.11.9_windows_amd64.zip'
   Sha512 = '98753d5d42650383d00619ac70917a217141f9e92314185bf6c1b8b439cfcfdf8393da0ebb4675c8cb3b23d29a19aabe99dc5aca64fa1bfc3a1ba22509b06871'
+}
+$Video = @{
+  YtDlp         = 'https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp.exe'
+  YtDlpSha256   = '4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6'
+  Whisper       = 'https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip'
+  WhisperSha256 = 'ecca07b277d943e9b9f4712856a144b857271a6b333104e511e1988e80db582b'
+  Ffmpeg        = 'https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip'
+  FfmpegSha256  = 'b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd'
+  Model         = 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin'
+  ModelSha256   = 'ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb'
+  Vad           = 'https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v6.2.0.bin'
+  VadSha256     = '2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987'
 }
 $WebApp = 'https://ajd1685.github.io/receptenapp/'
 $Taken = 'Recepten PocketBase', 'Recepten Caddy', 'Recepten DuckDNS'
@@ -119,6 +133,56 @@ $pbArgs = @('--dir', (Join-Path $Map 'pb_data'), '--hooksDir', (Join-Path $Map '
 if ($LASTEXITCODE -ne 0) { throw 'De database kon niet worden bijgewerkt.' }
 Goed "PocketBase en Caddy staan in $Map"
 
+# --- Video's uitschrijven (recepten uit TikTok, Instagram, YouTube) ----------
+# yt-dlp haalt de video op, ffmpeg haalt het geluid eruit, whisper.cpp schrijft
+# de spraak uit. Bestanden die er al (goed) staan, worden niet opnieuw gedownload.
+function Haal-Bestand($naam, $url, $sha256, $doel) {
+  if ((Test-Path $doel) -and (Get-FileHash -Algorithm SHA256 $doel).Hash.ToLower() -eq $sha256) {
+    Goed "$naam staat er al."
+    return $false
+  }
+  Write-Host "   $naam downloaden..."
+  $tmp = "$doel.download"
+  Invoke-WebRequest -UseBasicParsing $url -OutFile $tmp
+  if ((Get-FileHash -Algorithm SHA256 $tmp).Hash.ToLower() -ne $sha256) {
+    Remove-Item $tmp -Force
+    throw "Het controlegetal van $naam klopt niet. De download is niet vertrouwd en is weggegooid."
+  }
+  Move-Item -Force $tmp $doel
+  Goed "$naam is echt (controlegetal klopt)."
+  return $true
+}
+if (-not $ZonderVideo) {
+  Stap 'Video''s uitschrijven installeren (ongeveer 320 MB)'
+  $videoMap = Join-Path $Map 'video'
+  New-Item -ItemType Directory -Force (Join-Path $videoMap 'whisper') | Out-Null
+  Copy-Item -Force (Join-Path $bron 'video\video.ps1') $videoMap
+  # yt-dlp werkt zichzelf elke week bij (zie hieronder); alleen downloaden als hij ontbreekt.
+  $ytdlp = Join-Path $videoMap 'yt-dlp.exe'
+  if (-not (Test-Path $ytdlp)) { $null = Haal-Bestand 'yt-dlp' $Video.YtDlp $Video.YtDlpSha256 $ytdlp } else { Goed 'yt-dlp staat er al.' }
+  $null = Haal-Bestand 'Spraakmodel' $Video.Model $Video.ModelSha256 (Join-Path $videoMap 'ggml-small-q5_1.bin')
+  $null = Haal-Bestand 'Spraakdetectie' $Video.Vad $Video.VadSha256 (Join-Path $videoMap 'ggml-silero-v6.2.0.bin')
+  $wZip = Join-Path $env:TEMP 'whisper-bin-x64.zip'
+  if (Haal-Bestand 'whisper.cpp' $Video.Whisper $Video.WhisperSha256 $wZip) {
+    $uit = Join-Path $env:TEMP 'recepten-whisper'
+    Remove-Item -Recurse -Force $uit -ErrorAction SilentlyContinue
+    Expand-Archive -Force $wZip $uit
+    Get-ChildItem -Recurse $uit -Include 'whisper-cli.exe', 'whisper.dll', 'ggml*.dll' |
+      Copy-Item -Force -Destination (Join-Path $videoMap 'whisper')
+    Remove-Item -Recurse -Force $uit
+  }
+  $fZip = Join-Path $env:TEMP 'ffmpeg-essentials.zip'
+  if (Haal-Bestand 'ffmpeg' $Video.Ffmpeg $Video.FfmpegSha256 $fZip) {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $z = [IO.Compression.ZipFile]::OpenRead($fZip)
+    try {
+      $exe = $z.Entries | Where-Object { $_.Name -eq 'ffmpeg.exe' } | Select-Object -First 1
+      [IO.Compression.ZipFileExtensions]::ExtractToFile($exe, (Join-Path $videoMap 'ffmpeg.exe'), $true)
+    } finally { $z.Dispose() }
+  }
+  Goed "Video-onderdelen staan in $videoMap"
+}
+
 # --- Beheerder van de server (eerste keer) ----------------------------------
 $beheerMail = $null
 $beheerWachtwoord = $null
@@ -195,6 +259,16 @@ $duckActie = New-ScheduledTaskAction -Execute 'powershell.exe' -WorkingDirectory
   -Argument ('-NoProfile -ExecutionPolicy Bypass -File "' + (Join-Path $Map 'duckdns.ps1') + '"')
 Register-ScheduledTask -Force -TaskName $Taken[2] -Action $duckActie -Trigger @($bijStart, $elkeVijf) `
   -Principal $systeem -Settings $opnieuw -Description 'Houdt het DuckDNS-adres van de Recepten-server bij' | Out-Null
+if (-not $ZonderVideo) {
+  # Elke maandagnacht yt-dlp bijwerken: TikTok en Instagram veranderen vaak iets.
+  # yt-dlp controleert zelf de handtekening van de nieuwe versie.
+  $wekelijks = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday -At 3am
+  $ytActie = New-ScheduledTaskAction -Execute (Join-Path $Map 'video\yt-dlp.exe') -Argument '-U' `
+    -WorkingDirectory (Join-Path $Map 'video')
+  Register-ScheduledTask -Force -TaskName 'Recepten yt-dlp bijwerken' -Action $ytActie -Trigger $wekelijks `
+    -Principal $systeem -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable) `
+    -Description 'Houdt yt-dlp (video''s ophalen voor de Recepten-app) up-to-date' | Out-Null
+}
 Goed 'Taken aangemaakt.'
 
 # --- Firewall ---------------------------------------------------------------

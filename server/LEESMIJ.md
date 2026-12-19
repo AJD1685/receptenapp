@@ -7,6 +7,12 @@ De server draait op een eigen Windows-pc en bestaat uit:
 - **Caddy**: neemt poort 80 en 443 aan en regelt het https-certificaat. Het beheerscherm
   en de beheerderslogin blokkeert Caddy voor iedereen buiten je eigen netwerk.
 - **DuckDNS-bijwerker**: houdt je adres (`naam.duckdns.org`) goed als je thuis-IP verandert.
+- **Recepten importeren** (map `video`, ongeveer 320 MB): haalt voor ingelogde gebruikers
+  receptpagina's op (voor de webapp) en leest video's van TikTok, Instagram, YouTube enz.:
+  eerst het bijschrift en de ondertitels, en als die er niet zijn schrijft hij uit wat er
+  gezegd wordt. Daarvoor gebruikt hij [yt-dlp](https://github.com/yt-dlp/yt-dlp),
+  [ffmpeg](https://ffmpeg.org) en [whisper.cpp](https://github.com/ggml-org/whisper.cpp).
+  Alles draait op de server zelf; er gaat niets naar andere diensten.
 
 Alles start automatisch als de pc opstart, ook als er niemand is ingelogd.
 
@@ -42,6 +48,12 @@ Alles start automatisch als de pc opstart, ook als er niemand is ingelogd.
   (in `C:\ReceptenServer\pb_data\backups`).
 - **Bijwerken**: start `installeer.ps1` opnieuw met een nieuwere versie van deze map.
   Recepten, accounts en instellingen blijven bewaard.
+- **Video's lezen**: yt-dlp werkt zichzelf elke maandag om 3 uur bij (taak
+  *Recepten yt-dlp bijwerken*), omdat sites als TikTok regelmatig veranderen. Uitschrijven
+  van gesproken tekst kan bij een video van 5 minuten zo'n 2 à 3 minuten duren; video's
+  langer dan 15 minuten worden alleen via bijschrift en ondertitels gelezen.
+- **Zonder video's**: wil je de 320 MB niet, start dan
+  `installeer.ps1 -ZonderVideo`. Websites importeren in de webapp werkt dan nog wel.
 
 ## Verhuizen naar een nieuwe server
 

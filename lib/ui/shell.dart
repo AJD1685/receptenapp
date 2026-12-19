@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:provider/provider.dart';
@@ -9,6 +11,7 @@ import 'account_scherm.dart';
 import 'favorites_screen.dart';
 import 'feedback.dart';
 import 'home_screen.dart';
+import 'importeer_scherm.dart';
 import 'placeholder_screen.dart';
 import 'planner_screen.dart';
 import 'settings_screen.dart';
@@ -47,6 +50,12 @@ class _AppShellState extends State<AppShell> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _maandelijkseBackup());
     WidgetsBinding.instance.addPostFrameCallback((_) => _openUitnodiging());
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      _importKanaal.setMethodCallHandler((call) async {
+        if (call.method == 'gedeeld') await _haalGedeeld();
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) => _haalGedeeld());
+    }
     // Terug in de app: meteen kijken of er iets veranderd is op een ander apparaat.
     _levenscyclus = AppLifecycleListener(onResume: () => context.read<AppState>().sync.synchroniseer());
   }
@@ -57,6 +66,23 @@ class _AppShellState extends State<AppShell> {
   void dispose() {
     _levenscyclus.dispose();
     super.dispose();
+  }
+
+  static const _importKanaal = MethodChannel('recepten/import');
+
+  /// Android: een recept dat vanuit een andere app met "Delen" naar Recepten is gestuurd.
+  Future<void> _haalGedeeld() async {
+    final Map<String, String?>? gedeeld;
+    try {
+      gedeeld = (await _importKanaal.invokeMapMethod<String, String?>('haalGedeeld'));
+    } catch (_) {
+      return;
+    }
+    if (gedeeld == null || !mounted) return;
+    _kies(0);
+    _navigators[0].currentState?.popUntil((r) => r.isFirst);
+    final doel = _navigators[0].currentContext;
+    if (doel != null && doel.mounted) await importeerGedeeld(doel, gedeeld);
   }
 
   /// Webapp geopend via een uitnodigingslink: meteen het scherm om een account te maken.
