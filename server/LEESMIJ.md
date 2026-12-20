@@ -52,6 +52,16 @@ Alles start automatisch als de pc opstart, ook als er niemand is ingelogd.
   *Recepten yt-dlp bijwerken*), omdat sites als TikTok regelmatig veranderen. Uitschrijven
   van gesproken tekst kan bij een video van 5 minuten zo'n 2 à 3 minuten duren; video's
   langer dan 15 minuten worden alleen via bijschrift en ondertitels gelezen.
+- **Foto's en PDF's lezen** (webapp, bijv. op een iPhone): de server leest de tekst met de
+  tekstherkenning die in Windows zit. Daar is niets extra's voor nodig, behalve de taal
+  Nederlands in Windows; `installeer.ps1` controleert dat. De foto wordt na het lezen meteen
+  weggegooid.
+- **Engelse recepten vertalen** (webapp): met DeepL. Maak een gratis account
+  *DeepL API Free* op <https://www.deepl.com/pro-api> en vul de sleutel in als
+  `installeer.ps1` erom vraagt (of later: `installeer.ps1 -NieuweDeepLSleutel`). De
+  sleutel staat alleen in `instellingen.json` op de server. Gratis is 500.000 tekens per
+  maand; `installeer.ps1` laat zien hoeveel je al gebruikt hebt. De Android-app vertaalt op
+  de telefoon zelf en gebruikt DeepL niet.
 - **Zonder video's**: wil je de 320 MB niet, start dan
   `installeer.ps1 -ZonderVideo`. Websites importeren in de webapp werkt dan nog wel.
 

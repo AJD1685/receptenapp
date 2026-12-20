@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show Uint8List, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:file_picker/file_picker.dart';
@@ -32,26 +32,27 @@ Future<void> startImport(BuildContext context, ImportSoort soort) async {
     case ImportSoort.tekst:
       await Navigator.of(context).push(scherm('Recept uit tekst', const _TekstScherm()));
     case ImportSoort.foto:
-      if (!kanFotosLezen) {
-        return _melding(context, 'Een foto lezen kan alleen in de Android-app. Tekst plakken kan wel.');
+      if (!kanFotosLezen && context.read<AppState>().sync.sleutel == null) {
+        return _melding(context, '$inloggenVoorFotos Tekst plakken kan altijd.');
       }
-      final bron = await _kiesFotoBron(context);
+      // In de webapp laat de browser zelf kiezen (op een telefoon ook: foto maken).
+      final bron = kIsWeb ? ImageSource.gallery : await _kiesFotoBron(context);
       if (bron == null || !context.mounted) return;
       final foto = await ImagePicker().pickImage(source: bron, maxWidth: 2400, maxHeight: 2400);
       if (foto == null || !context.mounted) return;
-      await importeerFoto(context, foto.path);
+      await importeerFoto(context, foto.path, lees: foto.readAsBytes, naam: foto.name);
     case ImportSoort.pdf:
-      if (!kanFotosLezen) {
-        return _melding(context, 'Een PDF lezen kan alleen in de Android-app. Tekst plakken kan wel.');
+      if (!kanFotosLezen && context.read<AppState>().sync.sleutel == null) {
+        return _melding(context, '$inloggenVoorFotos Tekst plakken kan altijd.');
       }
       final keuze = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['pdf'],
         dialogTitle: 'Kies een PDF',
       );
-      final pad = keuze.firstOrNull?.path;
-      if (pad == null || !context.mounted) return;
-      await importeerPdf(context, pad);
+      final bestand = keuze.firstOrNull;
+      if (bestand == null || !context.mounted) return;
+      await importeerPdf(context, bestand.path ?? '', lees: bestand.readAsBytes, naam: bestand.name);
   }
 }
 
@@ -61,13 +62,17 @@ Future<void> importeerLink(BuildContext context, String link) =>
 Future<void> importeerTekst(BuildContext context, String tekst, {bool vervang = false}) =>
     _metVoortgang(context, (_) async => _importeur(context).vanTekst(tekst), vervang: vervang);
 
-Future<void> importeerFoto(BuildContext context, String pad) => _metVoortgang(context, (voortgang) {
-  voortgang('Tekst op de foto lezen…');
-  return _importeur(context).vanFoto(pad);
-});
+Future<void> importeerFoto(BuildContext context, String pad, {Future<Uint8List> Function()? lees, String? naam}) =>
+    _metVoortgang(context, (voortgang) {
+      voortgang('Tekst op de foto lezen…');
+      return _importeur(context).vanFoto(pad, lees: lees, naam: naam ?? 'foto.jpg');
+    });
 
-Future<void> importeerPdf(BuildContext context, String pad) =>
-    _metVoortgang(context, (voortgang) => _importeur(context).vanPdf(pad, voortgang: voortgang));
+Future<void> importeerPdf(BuildContext context, String pad, {Future<Uint8List> Function()? lees, String? naam}) =>
+    _metVoortgang(
+      context,
+      (voortgang) => _importeur(context).vanPdf(pad, voortgang: voortgang, lees: lees, naam: naam ?? 'recept.pdf'),
+    );
 
 /// Iets dat vanuit een andere app is gedeeld: een link, tekst, foto of PDF.
 Future<void> importeerGedeeld(BuildContext context, Map<String, String?> gedeeld) async {
@@ -101,6 +106,7 @@ Future<void> _metVoortgang(
   bool vervang = false,
 }) async {
   final tekst = ValueNotifier('Bezig…');
+  final importeur = _importeur(context);
   final nav = Navigator.of(context);
   // Het voortgangsvenster staat boven alles (in de hoofdnavigator), niet in het tabblad.
   final venster = Navigator.of(context, rootNavigator: true);
@@ -128,7 +134,7 @@ Future<void> _metVoortgang(
   ImportResultaat? resultaat;
   String? fout;
   try {
-    resultaat = await _inNederlands(await werk((t) => tekst.value = t), (t) => tekst.value = t);
+    resultaat = await _inNederlands(await werk((t) => tekst.value = t), (t) => tekst.value = t, importeur);
   } on ImportFout catch (e) {
     fout = e.melding;
   } catch (e) {
@@ -156,12 +162,31 @@ Future<void> _metVoortgang(
 }
 
 /// Vertaalt een Engels recept. Lukt dat niet, dan blijft het Engels staan, met een melding.
-Future<ImportResultaat> _inNederlands(ImportResultaat r, void Function(String) voortgang) async {
+Future<ImportResultaat> _inNederlands(ImportResultaat r, void Function(String) voortgang, Importeur importeur) async {
   if (!isEngels(r.concept)) return r;
   ImportResultaat met(String melding) =>
       ImportResultaat(r.concept, foto: r.foto, melding: [?r.melding, melding].join(' '));
+  // In de webapp vertaalt de eigen server (DeepL), zodat het in elke browser werkt.
+  // Lukt dat niet, dan de vertaler van Chrome (als die er is).
+  String? serverFout;
+  if (kIsWeb && importeur.sync.sleutel != null) {
+    voortgang('Vertalen naar het Nederlands…');
+    try {
+      await vertaalConcept(r.concept, importeur.vertaalViaServer);
+      return met('Vertaald uit het Engels met DeepL. Loop het even na.');
+    } on ImportFout catch (e) {
+      serverFout = e.melding;
+    } catch (_) {
+      serverFout = 'Vertalen via de server is niet gelukt.';
+    }
+  }
   if (!await kanVertalen()) {
-    return met('Dit recept is Engels. Vertalen kan in de Android-app en in Chrome op de computer.');
+    if (serverFout != null) return met('Dit recept is nog Engels. $serverFout');
+    return met(
+      kIsWeb
+          ? 'Dit recept is Engels. Vertalen kan als je bent ingelogd bij Synchroniseren.'
+          : 'Dit recept is Engels. Vertalen is op dit toestel niet beschikbaar.',
+    );
   }
   try {
     await vertaalConcept(r.concept, (zinnen) => vertaalNaarNederlands(zinnen, voortgang: voortgang));

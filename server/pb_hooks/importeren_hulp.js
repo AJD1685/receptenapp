@@ -26,4 +26,16 @@ function veiligAdres(url) {
   return m[0].trim();
 }
 
-module.exports = { veiligAdres };
+// De DeepL-sleutel staat in instellingen.json naast pocketbase.exe (alleen leesbaar voor
+// administrators en het systeem); installeer.ps1 zet hem daar. Leeg = vertalen staat uit.
+function deeplSleutel() {
+  const pad = $os.getenv("RECEPTEN_INSTELLINGEN") || __hooks + "/../instellingen.json";
+  try {
+    const inst = JSON.parse(toString($os.readFile(pad)).replace(/^\uFEFF/, ""));
+    return String(inst.deeplSleutel || "").trim();
+  } catch (_) {
+    return "";
+  }
+}
+
+module.exports = { veiligAdres, deeplSleutel };

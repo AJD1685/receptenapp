@@ -10,13 +10,18 @@
   - controleert de downloads met de officiële controlegetallen
   - start alles automatisch bij het opstarten van de pc (ook zonder inloggen)
   - houdt het DuckDNS-adres bij en opent poort 80 en 443 in de Windows-firewall
+  - controleert de tekstherkenning van Windows (foto's en PDF's lezen in de webapp)
+  - vraagt (eenmalig) een DeepL-sleutel om Engelse recepten te vertalen in de webapp
   Opnieuw uitvoeren = bijwerken; je recepten en instellingen blijven bewaard.
+  Andere DeepL-sleutel invullen: installeer.ps1 -NieuweDeepLSleutel
 #>
 param(
   [string]$Map = 'C:\ReceptenServer',
   [string]$Herstel = '',
   # Zonder het uitschrijven van video's (scheelt ongeveer 320 MB).
-  [switch]$ZonderVideo
+  [switch]$ZonderVideo,
+  # Opnieuw om de DeepL-sleutel vragen (bijv. een nieuwe, of om vertalen uit te zetten).
+  [switch]$NieuweDeepLSleutel
 )
 
 $ErrorActionPreference = 'Stop'
@@ -93,6 +98,34 @@ $inst = Get-Content -Raw $instellingenBestand | ConvertFrom-Json
 $domein = $inst.domein
 Goed "Adres: https://$domein"
 
+# --- Vertalen met DeepL (Engelse recepten in de webapp) ----------------------
+# De sleutel staat alleen in instellingen.json op deze pc, nooit in de app.
+if (-not ($inst.PSObject.Properties.Name -contains 'deeplSleutel') -or $NieuweDeepLSleutel) {
+  Stap 'Engelse recepten vertalen met DeepL (mag je overslaan)'
+  Write-Host '   Maak een gratis account "DeepL API Free" op https://www.deepl.com/pro-api'
+  Write-Host '   en kopieer daar onder Account de sleutel (eindigt op :fx).'
+  Write-Host '   Plak hem hieronder (je ziet niets verschijnen) of druk op Enter om over te slaan.'
+  $veilig = Read-Host '   DeepL-sleutel' -AsSecureString
+  $deepl = ([Runtime.InteropServices.Marshal]::PtrToStringBSTR(
+      [Runtime.InteropServices.Marshal]::SecureStringToBSTR($veilig))).Trim()
+  if ($deepl -and $deepl -notmatch '^[0-9A-Za-z-]{20,}(:fx)?$') { throw 'Dat lijkt geen DeepL-sleutel te zijn.' }
+  $inst | Add-Member -Force -NotePropertyName deeplSleutel -NotePropertyValue $deepl
+  $inst | ConvertTo-Json | Set-Content -Encoding UTF8 $instellingenBestand
+  $deepl = $null
+}
+if ($inst.deeplSleutel) {
+  $deeplAdres = if ($inst.deeplSleutel.EndsWith(':fx')) { 'https://api-free.deepl.com' } else { 'https://api.deepl.com' }
+  try {
+    $gebruik = Invoke-RestMethod -UseBasicParsing "$deeplAdres/v2/usage" -Headers @{ Authorization = "DeepL-Auth-Key $($inst.deeplSleutel)" }
+    Goed ("Vertalen met DeepL staat aan ({0:N0} van {1:N0} tekens gebruikt deze maand)." -f
+      $gebruik.character_count, $gebruik.character_limit)
+  } catch {
+    Let-Op 'De DeepL-sleutel werkt niet. Vul hem opnieuw in met: installeer.ps1 -NieuweDeepLSleutel'
+  }
+} else {
+  Let-Op 'Vertalen in de webapp staat uit. Aanzetten kan later met: installeer.ps1 -NieuweDeepLSleutel'
+}
+
 # --- Downloaden en controleren ----------------------------------------------
 function Haal-Op($naam, $info, $algoritme, $verwacht) {
   $zip = Join-Path $env:TEMP "$naam-$($info.Versie).zip"
@@ -132,6 +165,31 @@ $pbArgs = @('--dir', (Join-Path $Map 'pb_data'), '--hooksDir', (Join-Path $Map '
 & $pb migrate up @pbArgs | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'De database kon niet worden bijgewerkt.' }
 Goed "PocketBase en Caddy staan in $Map"
+
+# --- Foto's en PDF's lezen (webapp) -----------------------------------------
+# pb_hooks\foto.ps1 gebruikt de tekstherkenning die in Windows zit. Die heeft een
+# Nederlandse of Engelse taal nodig.
+Stap 'Tekstherkenning van Windows (foto''s en PDF''s lezen in de webapp)'
+function Ocr-Talen {
+  try {
+    Add-Type -AssemblyName System.Runtime.WindowsRuntime
+    $null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime]
+    return @([Windows.Media.Ocr.OcrEngine]::AvailableRecognizerLanguages | ForEach-Object { $_.LanguageTag })
+  } catch { return @() }
+}
+$ocrTalen = Ocr-Talen
+if (-not ($ocrTalen | Where-Object { $_ -match '^(nl|en)' })) {
+  Let-Op 'De Nederlandse tekstherkenning van Windows ontbreekt (een paar MB via Windows Update).'
+  if ((Read-Host '   Nu installeren? (j/n)') -match '^j') {
+    Get-WindowsCapability -Online -Name 'Language.OCR~~~nl-NL*' | Add-WindowsCapability -Online | Out-Null
+    $ocrTalen = Ocr-Talen
+  }
+}
+if ($ocrTalen | Where-Object { $_ -match '^(nl|en)' }) {
+  Goed ("Foto's en PDF's lezen werkt (talen: " + ($ocrTalen -join ', ') + ').')
+} else {
+  Let-Op 'Foto''s lezen in de webapp werkt nog niet: installeer in Windows-instellingen de taal Nederlands.'
+}
 
 # --- Video's uitschrijven (recepten uit TikTok, Instagram, YouTube) ----------
 # yt-dlp haalt de video op, ffmpeg haalt het geluid eruit, whisper.cpp schrijft

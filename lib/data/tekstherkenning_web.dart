@@ -1,6 +1,6 @@
 import 'importeren.dart' show OcrRegel;
 
-/// In de webapp kan de app geen tekst uit foto's lezen.
+/// De webapp leest zelf geen tekst uit foto's: dat doet de eigen server (zie Importeur).
 bool get kanFotosLezen => false;
 
 Future<List<OcrRegel>> regelsUitFoto(String pad) async => throw UnsupportedError('Alleen in de Android-app.');

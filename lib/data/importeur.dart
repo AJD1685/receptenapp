@@ -3,6 +3,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -27,6 +28,68 @@ class ImportResultaat {
 
   /// Een opmerking voor de gebruiker, bijv. "Geen ingrediënten gevonden".
   final String? melding;
+}
+
+/// Melding als de webapp een foto of PDF wil lezen, maar je niet bent ingelogd.
+const inloggenVoorFotos = "Foto's en PDF's lezen kan in de webapp als je bent ingelogd bij Synchroniseren.";
+
+/// Zet het antwoord van de server (Windows-tekstherkenning, zie server/pb_hooks/foto.ps1)
+/// om in regels zoals de tekstherkenning op Android ze geeft: per pagina een lijst regels.
+List<List<OcrRegel>> regelsVanServer(Map<dynamic, dynamic> antwoord) => [
+  for (final p in _ruweRegels(antwoord)) _nummersErbij(p),
+];
+
+/// Windows leest een stapnummer met ruimte erachter als losse regel, zonder punt
+/// ("1" en "Verwarm de oven…"). Zet die weer samen tot "1. Verwarm de oven…".
+List<OcrRegel> _nummersErbij(List<OcrRegel> regels) {
+  final over = [...regels];
+  for (final nummer in regels) {
+    final m = RegExp(r'^(\d{1,2})[.)]?$').firstMatch(nummer.geheel.tekst.trim());
+    if (m == null || !over.contains(nummer)) continue;
+    final n = nummer.geheel.hoeken;
+    final hoogte = n[3].y - n[0].y;
+    final midden = (n[0].y + n[3].y) / 2;
+    OcrRegel? buur;
+    for (final r in over) {
+      final h = r.geheel.hoeken;
+      final afstand = h[0].x - n[1].x;
+      if (identical(r, nummer) || afstand < 0 || afstand > hoogte * 4) continue;
+      // Een stap begint met een woord, niet met "5 uur" (tijden naast elkaar).
+      if (!RegExp(r"^\p{L}", unicode: true).hasMatch(r.geheel.tekst)) continue;
+      if (((h[0].y + h[3].y) / 2 - midden).abs() > hoogte / 2) continue;
+      if (buur == null || h[0].x < buur.geheel.hoeken[0].x) buur = r;
+    }
+    if (buur == null) continue;
+    final b = buur.geheel.hoeken;
+    final samen = OcrRegel(OcrDeel('${m[1]}. ${buur.geheel.tekst}', [n[0], b[1], b[2], n[3]]), [
+      OcrDeel('${m[1]}.', n),
+      ...buur.woorden,
+    ]);
+    over[over.indexOf(buur)] = samen;
+    over.remove(nummer);
+  }
+  return over;
+}
+
+List<List<OcrRegel>> _ruweRegels(Map<dynamic, dynamic> antwoord) {
+  double getal(Object? o) => (o as num).toDouble();
+  List<Point<double>> hoeken(List<dynamic> h) => [for (var i = 0; i < 8; i += 2) Point(getal(h[i]), getal(h[i + 1]))];
+  return [
+    for (final pagina in (antwoord['paginas'] as List? ?? const []).cast<List<dynamic>>())
+      [
+        for (final r in pagina.cast<Map<dynamic, dynamic>>())
+          OcrRegel(OcrDeel(r['t'] as String, hoeken(r['h'] as List)), [
+            for (final w in (r['w'] as List? ?? const []).cast<List<dynamic>>())
+              OcrDeel.vak(
+                w[0] as String,
+                getal(w[1]),
+                getal(w[2]),
+                getal(w[1]) + getal(w[3]),
+                getal(w[2]) + getal(w[4]),
+              ),
+          ]),
+      ],
+  ];
 }
 
 const _browser =
@@ -268,24 +331,64 @@ class Importeur {
     return ImportResultaat(concept, melding: concept.naam.isEmpty ? 'Geef het recept nog een naam.' : null);
   }
 
-  /// Een foto van een recept (kookboek, tijdschrift, handgeschreven).
-  Future<ImportResultaat> vanFoto(String pad) async {
-    if (!kanFotosLezen) throw const ImportFout("Foto's lezen kan alleen in de Android-app.");
-    final concept = uitFoto([await regelsUitFoto(pad)]);
+  /// Leest een foto of PDF via de eigen server (webapp), met de tekstherkenning van Windows.
+  Future<List<List<OcrRegel>>> _leesViaServer(Future<Uint8List> Function()? lees, String naam) async {
+    if (sync.sleutel == null || lees == null) throw const ImportFout(inloggenVoorFotos);
+    final verzoek = http.MultipartRequest('POST', _serverAdres('/api/recepten/foto'))
+      ..headers.addAll(_serverKoppen)
+      ..files.add(http.MultipartFile.fromBytes('bestand', await lees(), filename: naam));
+    final http.Response r;
+    try {
+      r = await http.Response.fromStream(await _http.send(verzoek)).timeout(const Duration(minutes: 2));
+    } catch (_) {
+      throw const ImportFout('De server reageerde niet. Probeer het later nog eens.');
+    }
+    if (r.statusCode != 200) _serverFout(r);
+    return regelsVanServer(jsonDecode(utf8.decode(r.bodyBytes)) as Map);
+  }
+
+  /// Vertaalt Engelse zinnen naar het Nederlands via de eigen server (DeepL).
+  Future<List<String>> vertaalViaServer(List<String> zinnen) async {
+    final r = await _http
+        .post(
+          _serverAdres('/api/recepten/vertalen'),
+          headers: {..._serverKoppen, 'Content-Type': 'application/json'},
+          body: jsonEncode({'zinnen': zinnen}),
+        )
+        .timeout(const Duration(minutes: 1));
+    if (r.statusCode != 200) _serverFout(r);
+    final vertaald = ((jsonDecode(utf8.decode(r.bodyBytes)) as Map)['zinnen'] as List).cast<String>();
+    if (vertaald.length != zinnen.length) throw const ImportFout('De vertaling kwam niet goed terug.');
+    return vertaald;
+  }
+
+  /// Een foto van een recept (kookboek, tijdschrift, handgeschreven). Op Android leest het
+  /// toestel zelf de tekst; in de webapp doet de eigen server dat, met de bytes uit [lees].
+  Future<ImportResultaat> vanFoto(String pad, {Future<Uint8List> Function()? lees, String naam = 'foto.jpg'}) async {
+    final concept = uitFoto(kanFotosLezen ? [await regelsUitFoto(pad)] : await _leesViaServer(lees, naam));
     if (concept.leeg) {
       throw const ImportFout('Op deze foto kon ik geen recept lezen. Is de tekst scherp en goed belicht?');
     }
     return ImportResultaat(concept, melding: 'Gelezen van een foto: controleer vooral de hoeveelheden.');
   }
 
-  /// Een PDF (Android): de pagina's worden plaatjes en de tekstherkenning leest ze.
+  /// Een PDF: de pagina's worden plaatjes en de tekstherkenning leest ze (op Android het
+  /// toestel, in de webapp de eigen server).
   /// Zo werkt het voor gewone PDF's en voor scans.
-  Future<ImportResultaat> vanPdf(String pad, {void Function(String)? voortgang}) async {
-    if (!kanFotosLezen) throw const ImportFout("PDF's lezen kan alleen in de Android-app.");
+  Future<ImportResultaat> vanPdf(
+    String pad, {
+    void Function(String)? voortgang,
+    Future<Uint8List> Function()? lees,
+    String naam = 'recept.pdf',
+  }) async {
     voortgang?.call('PDF lezen…');
     final paginas = <List<OcrRegel>>[];
-    for (final pagina in await pdfPaginas(pad, max: 4)) {
-      paginas.add(await regelsUitFoto(pagina));
+    if (kanFotosLezen) {
+      for (final pagina in await pdfPaginas(pad, max: 4)) {
+        paginas.add(await regelsUitFoto(pagina));
+      }
+    } else {
+      paginas.addAll(await _leesViaServer(lees, naam));
     }
     final concept = uitFoto(paginas);
     if (concept.leeg) throw const ImportFout('In deze PDF kon ik geen recept vinden.');
