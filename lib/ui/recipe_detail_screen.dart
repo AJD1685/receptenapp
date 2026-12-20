@@ -151,7 +151,16 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   /// Ingelogd: een link naar het recept in de webapp. Anders (of als dat niet lukt) als tekst.
   Future<void> _deel(Recipe recept, int personen) async {
     final sync = _state.sync;
-    if (!sync.verbonden) return _deelAlsTekst(recept, personen);
+    if (!sync.verbonden) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Je bent niet ingelogd bij Synchroniseren, dus het recept is als tekst gedeeld. Log in voor een link.',
+          ),
+        ),
+      );
+      return _deelAlsTekst(recept, personen);
+    }
     String? naam(String? id) => _state.categorieen.where((c) => c.id == id).firstOrNull?.naam;
     final melding = ScaffoldMessenger.of(context);
     final String link;
