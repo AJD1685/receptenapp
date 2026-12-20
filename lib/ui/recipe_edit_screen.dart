@@ -568,11 +568,11 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
                           SizedBox(
                             width: 84,
                             child: TextField(
+                              key: const ValueKey('hoeveelheid'),
                               controller: r.hoeveel,
                               style: TextStyle(fontWeight: FontWeight.w600, color: accent),
                               decoration: const InputDecoration(
                                 isDense: true,
-                                hintText: '200 g',
                                 contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 12),
                               ),
                             ),

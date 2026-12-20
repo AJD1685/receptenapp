@@ -155,20 +155,29 @@ class SyncDienst extends ChangeNotifier {
     adres,
     lang: 'nl-NL',
     httpClientFactory: _httpClient,
-    authStore: AsyncAuthStore(
-      initial: auth,
-      save: (data) async {
-        final huidig = Map<String, Object?>.from((await _instellingen.record('sync').get(_db) as Map?) ?? {});
-        huidig['auth'] = data;
-        await _instellingen.record('sync').put(_db, huidig);
-      },
-    ),
+    authStore: AsyncAuthStore(initial: auth, save: (data) => _bewaarInstelling('auth', data)),
   );
 
-  Future<void> _bewaarInstelling(String naam, Object? waarde) async {
-    final huidig = Map<String, Object?>.from((await _instellingen.record('sync').get(_db) as Map?) ?? {});
+  /// In een transactie, want de inlogsleutel wordt tegelijk met andere instellingen bewaard.
+  /// Zonder transactie overschrijft de een de ander, en ben je na opnieuw starten uitgelogd.
+  Future<void> _bewaarInstelling(String naam, Object? waarde) => _db.transaction((txn) async {
+    final huidig = Map<String, Object?>.from((await _instellingen.record('sync').get(txn) as Map?) ?? {});
     huidig[naam] = waarde;
-    await _instellingen.record('sync').put(_db, huidig);
+    await _instellingen.record('sync').put(txn, huidig);
+  });
+
+  /// Vernieuwt de inlogsleutel één keer per dag, zodat die niet verloopt zolang je de app gebruikt.
+  Future<void> _vernieuwInlog() async {
+    final opgeslagen = await _instellingen.record('sync').get(_db) as Map?;
+    final vorige = DateTime.tryParse(opgeslagen?['vernieuwd'] as String? ?? '');
+    if (vorige != null && DateTime.now().difference(vorige) < const Duration(days: 1)) return;
+    try {
+      await _pb!.collection('users').authRefresh();
+      await _bewaarInstelling('vernieuwd', DateTime.now().toIso8601String());
+    } on ClientException catch (e) {
+      // Alleen een ingetrokken sleutel telt; bij een storing proberen we het later weer.
+      if (e.statusCode == 401) rethrow;
+    }
   }
 
   /// Elke wijziging in een gesynchroniseerde store komt in de wachtrij
@@ -254,6 +263,7 @@ class SyncDienst extends ChangeNotifier {
     await _bewaarInstelling('server', s);
     await _bewaarInstelling('laatste', null);
     await _bewaarInstelling('laatsteSync', null);
+    await _bewaarInstelling('vernieuwd', DateTime.now().toIso8601String());
     await _serverIds.delete(_db);
     if (samenvoegen) {
       // Alles wat op dit apparaat staat gaat mee, maar als oud gemarkeerd:
@@ -375,6 +385,7 @@ class SyncDienst extends ChangeNotifier {
     bezig = true;
     notifyListeners();
     try {
+      await _vernieuwInlog();
       do {
         _nogEenKeer = false;
         await _ophalen();

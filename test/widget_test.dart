@@ -128,7 +128,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Vul een naam in'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextField, 'Bijv. Pasta puttanesca'), 'Tosti');
-    await tester.enterText(find.widgetWithText(TextField, '200 g').first, '2 plakjes');
+    await tester.enterText(find.byKey(const ValueKey('hoeveelheid')).first, '2 plakjes');
     await tester.enterText(find.widgetWithText(TextField, 'Ingrediënt').first, 'kaas');
     await tester.enterText(find.widgetWithText(TextField, 'Stap 1'), 'Bak de tosti goudbruin.');
     await tester.tap(find.text('Opslaan'));
