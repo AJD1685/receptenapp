@@ -8,10 +8,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app_state.dart';
+import '../data/engels.dart';
 import '../data/importeren.dart';
 import '../data/importeur.dart';
 import '../data/models.dart';
 import '../data/tekstherkenning.dart';
+import '../data/vertaler.dart';
 import 'onzichtbare_browser.dart';
 import 'recipe_edit_screen.dart';
 import 'scherm.dart';
@@ -126,7 +128,7 @@ Future<void> _metVoortgang(
   ImportResultaat? resultaat;
   String? fout;
   try {
-    resultaat = await werk((t) => tekst.value = t);
+    resultaat = await _inNederlands(await werk((t) => tekst.value = t), (t) => tekst.value = t);
   } on ImportFout catch (e) {
     fout = e.melding;
   } catch (e) {
@@ -151,6 +153,22 @@ Future<void> _metVoortgang(
   if (resultaat.melding != null) _melding(context, resultaat.melding!);
   final route = scherm<void>('Recept controleren', RecipeEditScreen(voorstel: recept, voorstelFoto: resultaat.foto));
   await (vervang ? nav.pushReplacement(route) : nav.push(route));
+}
+
+/// Vertaalt een Engels recept. Lukt dat niet, dan blijft het Engels staan, met een melding.
+Future<ImportResultaat> _inNederlands(ImportResultaat r, void Function(String) voortgang) async {
+  if (!isEngels(r.concept)) return r;
+  ImportResultaat met(String melding) =>
+      ImportResultaat(r.concept, foto: r.foto, melding: [?r.melding, melding].join(' '));
+  if (!await kanVertalen()) {
+    return met('Dit recept is Engels. Vertalen kan in de Android-app en in Chrome op de computer.');
+  }
+  try {
+    await vertaalConcept(r.concept, (zinnen) => vertaalNaarNederlands(zinnen, voortgang: voortgang));
+    return met('Vertaald uit het Engels met Google Translate. Loop het even na.');
+  } catch (_) {
+    return met('Vertalen is niet gelukt; het recept is nog Engels. Heb je internet?');
+  }
 }
 
 /// Maakt een recept van het concept, met een gegokte categorie.

@@ -164,7 +164,7 @@ Voeg de tomaten toe en laat 10 minuten pruttelen.
       );
       expect(c.ingredienten.map((i) => (i.hoeveelheid, i.eenheid, i.naam)), [
         (200.0, 'gram', 'kipfilet'),
-        (2.0, 'eetlepels', 'olie'),
+        (2.0, 'el', 'olie'),
         (1.0, 'blik', 'tomaten'),
       ]);
       expect(c.stappen, isNotEmpty);

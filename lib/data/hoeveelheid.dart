@@ -1,6 +1,7 @@
 /// Hoeveelheden tonen, omrekenen en uit tekst halen.
 library;
 
+import 'engels.dart';
 import 'models.dart';
 
 /// Eenheden die we herkennen bij het intypen of plakken van ingrediënten.
@@ -25,6 +26,7 @@ const bekendeEenheden = <String>{
   'kop',
   'kopje',
   'kopjes',
+  'koppen',
   'glas',
   'glazen',
   'blik',
@@ -60,6 +62,10 @@ const bekendeEenheden = <String>{
   'handjes',
   'potje',
   'pot',
+  'potten',
+  'pakken',
+  'klontje',
+  'klontjes',
   'fles',
   'bol',
   'bollen',
@@ -175,13 +181,23 @@ final _getalBegin = RegExp(r'^(\d+\s+\d+/\d+|\d+/\d+|\d+(?:[.,]\d+)?\s*[½¼¾�
   return (hoeveelheid: h, eenheid: rest);
 }
 
+/// "eetlepels" → "el" en "theelepels" → "tl"; andere eenheden blijven zoals ze zijn.
+String korteEenheid(String eenheid) => eenheid
+    .replaceFirst(RegExp(r'^eetlepel(s|tjes?)?$', caseSensitive: false), 'el')
+    .replaceFirst(RegExp(r'^theelepel(s|tjes?)?$', caseSensitive: false), 'tl');
+
 /// Maakt van één regel tekst een ingrediënt: "2 el olijfolie", "400 g spaghetti",
 /// "3 uien" of "zout naar smaak".
 Ingredient leesIngredientRegel(String regel) {
-  var t = regel.trim().replaceFirst(RegExp(r'^[-•*·–]\s*'), '');
+  var t = regel.trim().replaceFirst(RegExp(r'^[-•*·–]\s*'), '').replaceAll('⁄', '/');
+  // "a pinch of salt" is één snufje.
+  t = t.replaceFirst(
+    RegExp(r'^an?\s+(?=(pinch|dash|splash|drizzle|handful|bunch|knob|sprig|clove)\b)', caseSensitive: false),
+    '1 ',
+  );
   t = t.replaceFirst(RegExp(r'^(±|\+/-|ca\.?|circa)\s*(?=\d)', caseSensitive: false), '');
   // "2-3 el": neem het midden, dat rekent goed mee met het aantal personen.
-  final bereik = RegExp(r'^(\d+)\s*(?:[-–—]|à|tot)\s*(\d+)(?=\s)').firstMatch(t);
+  final bereik = RegExp(r'^(\d+)\s*(?:[-–—]|à|tot|to)\s*(\d+)(?=\s)').firstMatch(t);
   if (bereik != null) {
     final van = int.parse(bereik.group(1)!), tot = int.parse(bereik.group(2)!);
     if (tot > van) {
@@ -194,9 +210,15 @@ Ingredient leesIngredientRegel(String regel) {
   final h = getalDeel.isEmpty ? null : leesGetal(getalDeel);
   if (h == null) return Ingredient(naam: t);
   t = t.substring(m!.end).trim();
+  final engels = leesEngelseMaat(h, t);
+  if (engels != null) return engels;
   final woorden = t.split(RegExp(r'\s+'));
   if (woorden.length > 1 && bekendeEenheden.contains(woorden.first.toLowerCase().replaceAll('.', ''))) {
-    return Ingredient(hoeveelheid: h, eenheid: woorden.first.replaceAll('.', ''), naam: woorden.skip(1).join(' '));
+    return Ingredient(
+      hoeveelheid: h,
+      eenheid: korteEenheid(woorden.first.replaceAll('.', '')),
+      naam: woorden.skip(1).join(' '),
+    );
   }
   return Ingredient(hoeveelheid: h, naam: t);
 }

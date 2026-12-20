@@ -51,7 +51,7 @@ void _controleerPompoen(Concept c) {
   expect(c.ingredienten.map((i) => '${hoeveelheidTekst(i)}|${i.naam}'), [
     '1 kg|pompoen',
     '75 ml|room',
-    '2 eetlepels|kerriepoeder (of meer)',
+    '2 el|kerriepoeder (of meer)',
   ]);
   expect(c.stappen, hasLength(3));
   expect(c.stappen[0], startsWith('Was de pompoen'));

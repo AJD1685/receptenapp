@@ -139,7 +139,7 @@ int minutenUitDuur(Object? waarde) {
 int _minutenUitTekst(String t) {
   var totaal = 0.0;
   for (final m in RegExp(
-    r'(\d+(?:[.,]\d+)?)\s*(uur|u\b|h\b|hours?|min|minuten|minutes?|m\b)',
+    r'(\d+(?:[.,]\d+)?)\s*(uur|u\b|h\b|hours?|hrs?|min|minuten|minutes?|m\b)',
     caseSensitive: false,
   ).allMatches(t)) {
     final v = double.tryParse(m.group(1)!.replaceAll(',', '.')) ?? 0;
@@ -585,7 +585,7 @@ Concept uitSpraak(String tekst) {
     if (woorden.isEmpty || woorden.first.length < 3) continue;
     final naam = woorden.join(' ');
     if (gezien.add(naam)) {
-      c.ingredienten.add(Ingredient(hoeveelheid: waarde, eenheid: m.group(2)!.toLowerCase(), naam: naam));
+      c.ingredienten.add(Ingredient(hoeveelheid: waarde, eenheid: korteEenheid(m.group(2)!.toLowerCase()), naam: naam));
     }
   }
   final zinnen = [
