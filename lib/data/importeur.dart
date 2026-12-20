@@ -21,6 +21,15 @@ class ImportFout implements Exception {
   String toString() => melding;
 }
 
+/// De website houdt verzoeken van apps en servers tegen (beveiliging tegen robots).
+/// Dan kan de gebruiker de tekst van het recept zelf kopiëren en plakken.
+class SiteWeigert extends ImportFout {
+  const SiteWeigert(this.link) : super('Deze website laat de app niet binnen.');
+
+  /// De link van het recept, voor het veld Bron.
+  final String link;
+}
+
 class ImportResultaat {
   const ImportResultaat(this.concept, {this.foto, this.melding});
   final Concept concept;
@@ -143,6 +152,9 @@ class Importeur {
       final r = await _http
           .get(_serverAdres('/api/recepten/ophalen', {'url': '$url'}), headers: _serverKoppen)
           .timeout(const Duration(seconds: 40));
+      if (r.statusCode == 502 && RegExp(r'foutcode (401|403|429)\b').hasMatch(utf8.decode(r.bodyBytes))) {
+        throw SiteWeigert('$url');
+      }
       if (r.statusCode != 200) _serverFout(r);
       return _alsTekst(r);
     }
@@ -161,6 +173,7 @@ class Importeur {
     if (viaBrowser != null && viaBrowser.length > 500) return viaBrowser;
     if (r == null) throw const ImportFout('De website reageert niet. Controleer je internetverbinding.');
     if (r.statusCode == 404) throw const ImportFout('Deze pagina bestaat niet (meer).');
+    if (const [401, 403, 429].contains(r.statusCode)) throw SiteWeigert('$url');
     throw ImportFout('De website weigert het ophalen (foutcode ${r.statusCode}).');
   }
 
@@ -325,8 +338,10 @@ class Importeur {
   // Tekst, foto, PDF
   // -------------------------------------------------------------------------
 
-  ImportResultaat vanTekst(String tekst) {
+  /// Geplakte tekst. [bron]: de link waar de tekst vandaan komt (als een site de app weigerde).
+  ImportResultaat vanTekst(String tekst, {String bron = ''}) {
     final concept = uitTekst(tekst);
+    if (bron.isNotEmpty) concept.bron = bron;
     if (concept.leeg) throw const ImportFout('In deze tekst kon ik geen ingrediënten of stappen vinden.');
     return ImportResultaat(concept, melding: concept.naam.isEmpty ? 'Geef het recept nog een naam.' : null);
   }

@@ -59,8 +59,8 @@ Future<void> startImport(BuildContext context, ImportSoort soort) async {
 Future<void> importeerLink(BuildContext context, String link) =>
     _metVoortgang(context, (voortgang) => _importeur(context).vanLink(link, voortgang: voortgang));
 
-Future<void> importeerTekst(BuildContext context, String tekst, {bool vervang = false}) =>
-    _metVoortgang(context, (_) async => _importeur(context).vanTekst(tekst), vervang: vervang);
+Future<void> importeerTekst(BuildContext context, String tekst, {bool vervang = false, String bron = ''}) =>
+    _metVoortgang(context, (_) async => _importeur(context).vanTekst(tekst, bron: bron), vervang: vervang);
 
 Future<void> importeerFoto(BuildContext context, String pad, {Future<Uint8List> Function()? lees, String? naam}) =>
     _metVoortgang(context, (voortgang) {
@@ -133,8 +133,11 @@ Future<void> _metVoortgang(
   );
   ImportResultaat? resultaat;
   String? fout;
+  String? geweigerd;
   try {
     resultaat = await _inNederlands(await werk((t) => tekst.value = t), (t) => tekst.value = t, importeur);
+  } on SiteWeigert catch (e) {
+    geweigerd = e.link;
   } on ImportFout catch (e) {
     fout = e.melding;
   } catch (e) {
@@ -143,6 +146,25 @@ Future<void> _metVoortgang(
   if (open) venster.pop();
   tekst.dispose();
   if (!context.mounted) return;
+  if (geweigerd != null) {
+    final plakken = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Deze website laat de app niet binnen'),
+        content: const Text(
+          'Deze site houdt verzoeken van apps tegen, dus de app kan het recept niet zelf ophalen.\n\n'
+          'Open het recept in je browser, kopieer de ingrediënten en de bereiding, en plak ze hier. '
+          'Een Engels recept wordt dan ook vertaald.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('Annuleren')),
+          FilledButton(onPressed: () => Navigator.of(c).pop(true), child: const Text('Tekst plakken')),
+        ],
+      ),
+    );
+    if (plakken == true) await nav.push(scherm('Recept uit tekst', _TekstScherm(bron: geweigerd)));
+    return;
+  }
   if (fout != null) {
     await showDialog<void>(
       context: context,
@@ -350,7 +372,10 @@ Future<ImageSource?> _kiesFotoBron(BuildContext context) => showModalBottomSheet
 );
 
 class _TekstScherm extends StatefulWidget {
-  const _TekstScherm();
+  const _TekstScherm({this.bron = ''});
+
+  /// De link van het recept (als een site de app weigerde); komt in het veld Bron.
+  final String bron;
   @override
   State<_TekstScherm> createState() => _TekstSchermState();
 }
@@ -382,10 +407,16 @@ class _TekstSchermState extends State<_TekstScherm> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
-                'Plak een recept uit een e-mail, bericht of document. De app herkent de naam, '
-                'ingrediënten en stappen; daarna kun je alles nog nalopen.',
-                style: TextStyle(color: Colors.black54),
+              Text(
+                widget.bron.isNotEmpty
+                    // Via een website die de app niet binnenliet.
+                    ? 'Kopieer op de website de ingrediënten en de bereiding (samen, of na elkaar) en plak '
+                          'ze hieronder. Alleen het recept werkt het best: verhalen en reacties eromheen kun je '
+                          'weglaten. De app herkent de naam, ingrediënten en stappen; daarna kun je alles nog '
+                          'nalopen.'
+                    : 'Plak een recept uit een e-mail, bericht of document. De app herkent de naam, '
+                          'ingrediënten en stappen; daarna kun je alles nog nalopen.',
+                style: const TextStyle(color: Colors.black54),
               ),
               const SizedBox(height: 12),
               Expanded(
@@ -415,7 +446,7 @@ class _TekstSchermState extends State<_TekstScherm> {
                     style: FilledButton.styleFrom(backgroundColor: accent),
                     onPressed: _tekst.text.trim().isEmpty
                         ? null
-                        : () => importeerTekst(context, _tekst.text, vervang: true),
+                        : () => importeerTekst(context, _tekst.text, vervang: true, bron: widget.bron),
                     icon: const Icon(Icons.auto_awesome),
                     label: const Text('Herkennen'),
                   ),

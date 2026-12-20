@@ -58,6 +58,7 @@ void main() {
       http.Response json(Object o, [int status = 200]) =>
           http.Response(jsonEncode(o), status, headers: {'content-type': 'application/json; charset=utf-8'});
       final pad = q.url.path;
+      if (q.url.host == 'weigert.example') return http.Response('Toegang geweigerd', 403);
       if (pad.endsWith('/auth-with-password')) {
         return json({
           'token': _token(),
@@ -174,6 +175,19 @@ void main() {
       () => importeur.vanFoto('x', lees: () async => utf8.encode('plaatje')),
       throwsA(isA<ImportFout>().having((e) => e.melding, 'melding', 'Deze afbeelding kon de server niet lezen.')),
     );
+  });
+
+  test('site die de app weigert: link gaat mee voor Bron', () async {
+    await start(ingelogd: true);
+    expect(
+      () => importeur.vanLink('https://weigert.example/recept/'),
+      throwsA(isA<SiteWeigert>().having((e) => e.link, 'link', 'https://weigert.example/recept/')),
+    );
+    final r = importeur.vanTekst(
+      'Ingrediënten\n2 eieren\n\nBereiding\nBak de eieren.',
+      bron: 'https://weigert.example/recept/',
+    );
+    expect(r.concept.bron, 'https://weigert.example/recept/');
   });
 
   test('vertalen via de server', () async {
