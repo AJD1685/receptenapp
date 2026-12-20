@@ -28,6 +28,8 @@ const bekendeEenheden = <String>{
   'glas',
   'glazen',
   'blik',
+  'blikje',
+  'blikjes',
   'blikken',
   'pak',
   'pakje',
@@ -177,6 +179,16 @@ final _getalBegin = RegExp(r'^(\d+\s+\d+/\d+|\d+/\d+|\d+(?:[.,]\d+)?\s*[½¼¾�
 /// "3 uien" of "zout naar smaak".
 Ingredient leesIngredientRegel(String regel) {
   var t = regel.trim().replaceFirst(RegExp(r'^[-•*·–]\s*'), '');
+  t = t.replaceFirst(RegExp(r'^(±|\+/-|ca\.?|circa)\s*(?=\d)', caseSensitive: false), '');
+  // "2-3 el": neem het midden, dat rekent goed mee met het aantal personen.
+  final bereik = RegExp(r'^(\d+)\s*(?:[-–—]|à|tot)\s*(\d+)(?=\s)').firstMatch(t);
+  if (bereik != null) {
+    final van = int.parse(bereik.group(1)!), tot = int.parse(bereik.group(2)!);
+    if (tot > van) {
+      final midden = (van + tot) / 2;
+      t = '${midden == midden.roundToDouble() ? midden.round() : midden}${t.substring(bereik.end)}';
+    }
+  }
   final m = _getalBegin.firstMatch(t);
   final getalDeel = m?.group(1)?.trim() ?? '';
   final h = getalDeel.isEmpty ? null : leesGetal(getalDeel);

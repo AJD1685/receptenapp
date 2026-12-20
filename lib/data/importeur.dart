@@ -271,8 +271,7 @@ class Importeur {
   /// Een foto van een recept (kookboek, tijdschrift, handgeschreven).
   Future<ImportResultaat> vanFoto(String pad) async {
     if (!kanFotosLezen) throw const ImportFout("Foto's lezen kan alleen in de Android-app.");
-    final tekst = await tekstUitFoto(pad);
-    final concept = uitTekst(tekst);
+    final concept = uitFoto([await regelsUitFoto(pad)]);
     if (concept.leeg) {
       throw const ImportFout('Op deze foto kon ik geen recept lezen. Is de tekst scherp en goed belicht?');
     }
@@ -284,11 +283,11 @@ class Importeur {
   Future<ImportResultaat> vanPdf(String pad, {void Function(String)? voortgang}) async {
     if (!kanFotosLezen) throw const ImportFout("PDF's lezen kan alleen in de Android-app.");
     voortgang?.call('PDF lezen…');
-    final stukken = <String>[];
+    final paginas = <List<OcrRegel>>[];
     for (final pagina in await pdfPaginas(pad, max: 4)) {
-      stukken.add(await tekstUitFoto(pagina));
+      paginas.add(await regelsUitFoto(pagina));
     }
-    final concept = uitTekst(stukken.join('\n'));
+    final concept = uitFoto(paginas);
     if (concept.leeg) throw const ImportFout('In deze PDF kon ik geen recept vinden.');
     // Geen foto uit de PDF: na het bewaren zoekt de app zelf een passende foto.
     return ImportResultaat(concept, melding: 'Gelezen uit een PDF: controleer vooral de hoeveelheden.');

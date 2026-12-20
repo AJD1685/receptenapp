@@ -4,9 +4,12 @@
 library;
 
 import 'dart:convert';
+import 'dart:math' show Point, atan2, cos, max, min, sin;
 
 import 'hoeveelheid.dart';
 import 'models.dart';
+
+part 'foto_indeling.dart';
 
 /// Een recept dat uit een import komt, nog niet opgeslagen.
 class Concept {
@@ -398,9 +401,17 @@ Concept uitTekst(String tekst, {bool alleenMetKopjes = false}) {
   final heeftKopjes = regels.any((r) => _isKop(r) && (_kopIngredienten.hasMatch(r) || _kopBereiding.hasMatch(r)));
   if (alleenMetKopjes && !regels.any((r) => _isKop(r) && _kopIngredienten.hasMatch(r))) return c;
 
-  String? stand; // null (begin), 'ing' of 'stap'
+  // Staat er ook een kopje "Ingrediënten", dan zijn de benodigdheden het keukengerei.
+  bool isGerei(String r) => _isKop(r) && r.toLowerCase().startsWith('benodigdheden');
+  final gereiOverslaan = regels.any((r) => _isKop(r) && _kopIngredienten.hasMatch(r) && !isGerei(r));
+
+  String? stand; // null (begin), 'ing', 'stap' of 'gerei'
   final voorKopjes = <String>[];
   for (final regel in regels) {
+    if (gereiOverslaan && isGerei(regel)) {
+      stand = 'gerei';
+      continue;
+    }
     if (_isKop(regel) && _kopIngredienten.hasMatch(regel)) {
       stand = 'ing';
       _leesKenmerken(regel, c);
@@ -419,6 +430,8 @@ Concept uitTekst(String tekst, {bool alleenMetKopjes = false}) {
           c.ingredienten.add(leesIngredientRegel(regel));
         case 'stap':
           _voegStapToe(c.stappen, regel);
+        case 'gerei':
+          break;
         default:
           voorKopjes.add(regel);
       }
