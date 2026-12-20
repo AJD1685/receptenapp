@@ -53,6 +53,11 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <script>
+    // Chrome, Edge en Android: de vraag om te installeren bewaren voor de knop onder Instellingen.
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__installatie = e; });
+    window.addEventListener('appinstalled', function () { window.__installatie = null; });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

@@ -6,6 +6,7 @@ import '../data/backup_map.dart';
 import '../theme.dart';
 import '../versie.dart';
 import 'backup_acties.dart';
+import 'beginscherm_knop.dart';
 import 'categories_screen.dart';
 import 'recipe_detail_screen.dart' show datumTekst;
 import 'scherm.dart';
@@ -25,6 +26,7 @@ class SettingsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
         children: [
+          if (beginschermKnopTonen) ...[const _Kop('Op je beginscherm'), BeginschermKnop(accent: accent)],
           const _Kop('Accentkleur'),
           Wrap(
             spacing: 12,
