@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 import '../app_state.dart';
 import '../data/sync.dart';
 import '../theme.dart';
+import 'scherm.dart';
+import 'wachtwoord_vergeten_scherm.dart';
 
 /// Een nieuw wachtwoord kiezen voor het eigen account.
 class WachtwoordScherm extends StatefulWidget {
@@ -112,9 +114,15 @@ class _WachtwoordSchermState extends State<WachtwoordScherm> {
               child: Text(_bezig ? 'Bezig…' : 'Wachtwoord wijzigen', style: const TextStyle(fontSize: 16)),
             ),
             const SizedBox(height: 14),
-            const Text(
-              'Huidig wachtwoord vergeten? De beheerder kan een nieuw wachtwoord voor je instellen.',
-              style: TextStyle(color: gedempt, fontSize: 13.5),
+            TextButton(
+              style: TextButton.styleFrom(foregroundColor: state.accent),
+              onPressed: () => Navigator.of(context).push(
+                scherm(
+                  'Wachtwoord vergeten',
+                  WachtwoordVergetenScherm(server: state.sync.server!, email: state.sync.email),
+                ),
+              ),
+              child: const Text('Huidig wachtwoord vergeten?'),
             ),
           ],
         ),

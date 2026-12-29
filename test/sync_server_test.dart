@@ -165,6 +165,46 @@ void main() {
     timeout: const Timeout(Duration(minutes: 2)),
   );
 
+  // Vraagt ook een (nep)mailserver die de laatste mail in dit bestand zet.
+  final mailbestand = Platform.environment['RECEPTEN_TESTMAIL'];
+  test(
+    'wachtwoord vergeten: mail, link en nieuw wachtwoord',
+    () async {
+      const nieuw = 'hersteld-wachtwoord-3';
+      final mail = 'herstel$email';
+      final a = await _Apparaat.nieuw();
+      await _rust();
+      await a.sync.accountMaken(adres: _server!, code: await _uitnodiging(), email: mail, wachtwoord: ww);
+      final b = await _Apparaat.nieuw();
+      // Een onbekend adres geeft geen fout (en verklapt dus niets).
+      await b.sync.vraagHerstel(adres: _server!, email: 'onbekend$email');
+      await b.sync.vraagHerstel(adres: _server!, email: mail);
+      final bestand = File(mailbestand!);
+      for (var i = 0; i < 40 && !(await bestand.exists() && (await bestand.readAsString()).contains(mail)); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+      }
+      final tekst = await bestand.readAsString();
+      expect(tekst, contains('Nieuw wachtwoord kiezen'));
+      final url = RegExp(r'https://ajd1685[^"\s]*herstel=[\w.-]+').firstMatch(tekst)!.group(0)!;
+      final link = HerstelLink.uitLink(url.replaceAll('&amp;', '&'), standaardServer: 'https://x')!;
+      expect(link.email, mail);
+      final hier = HerstelLink(server: _server!, sleutel: link.sleutel, email: link.email);
+      await b.sync.herstelWachtwoord(hier, nieuw: nieuw);
+      Object? fout;
+      try {
+        await b.sync.herstelWachtwoord(hier, nieuw: 'nog-een-keer-4');
+      } catch (e) {
+        fout = e;
+      }
+      expect(foutTekst(fout!), startsWith('Deze link is verlopen of al gebruikt.'));
+      await _rust();
+      await b.sync.inloggen(adres: _server!, email: mail, wachtwoord: nieuw);
+      expect(b.sync.verbonden, isTrue);
+    },
+    skip: overslaan ?? (mailbestand == null ? 'RECEPTEN_TESTMAIL niet gezet' : null),
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
+
   test('foutmeldingen in het Nederlands', () async {
     final d = await _Apparaat.nieuw();
     Object? fout;

@@ -11,9 +11,11 @@
   - start alles automatisch bij het opstarten van de pc (ook zonder inloggen)
   - houdt het DuckDNS-adres bij en opent poort 80 en 443 in de Windows-firewall
   - controleert de tekstherkenning van Windows (foto's en PDF's lezen in de webapp)
+  - vraagt (eenmalig) een Gmail-adres om herstelmails te sturen bij een vergeten wachtwoord
   - vraagt (eenmalig) een DeepL-sleutel om Engelse recepten te vertalen in de webapp
   Opnieuw uitvoeren = bijwerken; je recepten en instellingen blijven bewaard.
   Andere DeepL-sleutel invullen: installeer.ps1 -NieuweDeepLSleutel
+  Ander mailadres voor "wachtwoord vergeten": installeer.ps1 -NieuweMail
 #>
 param(
   [string]$Map = 'C:\ReceptenServer',
@@ -21,7 +23,9 @@ param(
   # Zonder het uitschrijven van video's (scheelt ongeveer 320 MB).
   [switch]$ZonderVideo,
   # Opnieuw om de DeepL-sleutel vragen (bijv. een nieuwe, of om vertalen uit te zetten).
-  [switch]$NieuweDeepLSleutel
+  [switch]$NieuweDeepLSleutel,
+  # Opnieuw om het mailadres voor herstelmails vragen (of om mailen uit te zetten).
+  [switch]$NieuweMail
 )
 
 $ErrorActionPreference = 'Stop'
@@ -124,6 +128,47 @@ if ($inst.deeplSleutel) {
   }
 } else {
   Let-Op 'Vertalen in de webapp staat uit. Aanzetten kan later met: installeer.ps1 -NieuweDeepLSleutel'
+}
+
+# --- Herstelmails (wachtwoord vergeten) ---------------------------------------
+# Het app-wachtwoord staat alleen op deze pc, nooit in de app of op GitHub.
+if (-not ($inst.PSObject.Properties.Name -contains 'mailAdres') -or $NieuweMail) {
+  Stap 'Mail sturen bij een vergeten wachtwoord (mag je overslaan)'
+  Write-Host '   Gebruik een apart Gmail-adres, alleen voor Recepten:'
+  Write-Host '   1. Zet tweestapsverificatie aan: https://myaccount.google.com/security'
+  Write-Host '   2. Maak een app-wachtwoord: https://myaccount.google.com/apppasswords'
+  $mailAdres = (Read-Host '   Gmail-adres (Enter = overslaan)').Trim()
+  $mailWachtwoord = ''
+  if ($mailAdres) {
+    if ($mailAdres -notmatch '^[^@\s]+@[^@\s]+\.[^@\s]+$') { throw 'Dat lijkt geen e-mailadres te zijn.' }
+    Write-Host '   Plak het app-wachtwoord van 16 letters (je ziet niets verschijnen).'
+    $veilig = Read-Host '   App-wachtwoord' -AsSecureString
+    $mailWachtwoord = [Runtime.InteropServices.Marshal]::PtrToStringBSTR(
+      [Runtime.InteropServices.Marshal]::SecureStringToBSTR($veilig)) -replace '\s', ''
+    Write-Host "   Proefmail sturen naar $mailAdres..."
+    $smtp = New-Object Net.Mail.SmtpClient 'smtp.gmail.com', 587
+    try {
+      $smtp.EnableSsl = $true
+      $smtp.Credentials = New-Object Net.NetworkCredential $mailAdres, $mailWachtwoord
+      $smtp.Send($mailAdres, $mailAdres, 'Recepten kan mail sturen', 'Dit is een proefmail van je Recepten-server. Het werkt!')
+      Goed 'De proefmail is verstuurd.'
+    } catch {
+      Let-Op "Mailen lukt niet: $($_.Exception.Message)"
+      Let-Op 'Controleer het adres en het app-wachtwoord en probeer opnieuw met: installeer.ps1 -NieuweMail'
+      $mailAdres = $null # niet opslaan; wat er stond blijft staan
+    } finally { $smtp.Dispose() }
+  }
+  if ($null -ne $mailAdres) {
+    $inst | Add-Member -Force -NotePropertyName mailAdres -NotePropertyValue $mailAdres
+    $inst | Add-Member -Force -NotePropertyName mailWachtwoord -NotePropertyValue $mailWachtwoord
+    $inst | ConvertTo-Json | Set-Content -Encoding UTF8 $instellingenBestand
+  }
+  $mailWachtwoord = $null
+}
+if ($inst.mailAdres) {
+  Goed "Herstelmails worden verstuurd vanaf $($inst.mailAdres)."
+} else {
+  Let-Op 'Herstelmails staan uit. Aanzetten kan later met: installeer.ps1 -NieuweMail'
 }
 
 # --- Downloaden en controleren ----------------------------------------------

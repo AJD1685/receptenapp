@@ -6,13 +6,19 @@ import '../app_state.dart';
 import '../data/sync.dart';
 import '../theme.dart';
 import '../versie.dart';
+import 'scherm.dart';
+import 'wachtwoord_vergeten_scherm.dart';
 
 /// Inloggen of een account maken voor synchroniseren tussen apparaten.
 class AccountScherm extends StatefulWidget {
-  const AccountScherm({super.key, this.uitnodiging});
+  const AccountScherm({super.key, this.uitnodiging, this.email = '', this.server});
 
   /// Uit een uitnodigingslink: dan opent het scherm op "Account maken" met de code ingevuld.
   final Uitnodiging? uitnodiging;
+
+  /// Vast ingevuld bij het inloggen, bijvoorbeeld na het herstellen van een wachtwoord.
+  final String email;
+  final String? server;
 
   @override
   State<AccountScherm> createState() => _AccountSchermState();
@@ -22,7 +28,7 @@ class _AccountSchermState extends State<AccountScherm> {
   late bool _nieuw = widget.uitnodiging != null;
   late final _code = TextEditingController(text: widget.uitnodiging?.leesbaar ?? '');
   final _server = TextEditingController();
-  final _email = TextEditingController();
+  late final _email = TextEditingController(text: widget.email);
   final _wachtwoord = TextEditingController();
   bool _andereServer = false;
   bool _toon = false;
@@ -36,7 +42,8 @@ class _AccountSchermState extends State<AccountScherm> {
   @override
   void initState() {
     super.initState();
-    final adres = widget.uitnodiging?.server ?? context.read<AppState>().sync.server ?? standaardServer;
+    final adres =
+        widget.uitnodiging?.server ?? widget.server ?? context.read<AppState>().sync.server ?? standaardServer;
     _server.text = _hostVan(adres);
     _andereServer = normaliseerServer(adres) != normaliseerServer(standaardServer);
   }
@@ -167,8 +174,19 @@ class _AccountSchermState extends State<AccountScherm> {
                 ),
               ),
             ),
+            if (!_nieuw)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  style: TextButton.styleFrom(foregroundColor: accent),
+                  onPressed: () => Navigator.of(context).push(
+                    scherm('Wachtwoord vergeten', WachtwoordVergetenScherm(server: _adres, email: _email.text.trim())),
+                  ),
+                  child: const Text('Wachtwoord vergeten?'),
+                ),
+              ),
             if (!_nieuw && heeftRecepten) ...[
-              const SizedBox(height: 18),
+              const SizedBox(height: 6),
               const Text('Recepten die nu op dit apparaat staan', style: TextStyle(fontWeight: FontWeight.w700)),
               RadioGroup<bool>(
                 groupValue: _samenvoegen,
@@ -236,8 +254,7 @@ class _AccountSchermState extends State<AccountScherm> {
               const Padding(
                 padding: EdgeInsets.only(top: 14),
                 child: Text(
-                  'Nog geen account? Vraag de beheerder om een uitnodigingscode.\n'
-                  'Wachtwoord vergeten? De beheerder kan een nieuw wachtwoord voor je instellen.',
+                  'Nog geen account? Vraag de beheerder om een uitnodigingscode.',
                   style: TextStyle(color: gedempt, fontSize: 13.5),
                 ),
               ),

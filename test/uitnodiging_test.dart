@@ -28,6 +28,22 @@ void main() {
     expect(Uitnodiging.uitLink('https://ajd1685.github.io/receptenapp/', standaardServer: _std), isNull);
   });
 
+  test('herstellink uit de mail lezen', () {
+    // {"email":"test@voorbeeld.nl"}
+    const sleutel = 'x.eyJlbWFpbCI6InRlc3RAdm9vcmJlZWxkLm5sIn0.y';
+    final h = HerstelLink.uitLink(
+      'https://ajd1685.github.io/receptenapp/?server=https://ander.duckdns.org&herstel=$sleutel',
+      standaardServer: _std,
+    )!;
+    expect(h.server, 'https://ander.duckdns.org');
+    expect(h.sleutel, sleutel);
+    expect(h.email, 'test@voorbeeld.nl');
+    final kapot = HerstelLink.uitLink('https://x/?herstel=abc', standaardServer: _std)!;
+    expect(kapot.server, _std);
+    expect(kapot.email, '');
+    expect(HerstelLink.uitLink('https://x/?recept=abc', standaardServer: _std), isNull);
+  });
+
   test('code leesbaar tonen en link maken', () {
     const u = Uitnodiging(server: _std, code: 'K7P4Q9XM');
     expect(u.leesbaar, 'K7P4-Q9XM');

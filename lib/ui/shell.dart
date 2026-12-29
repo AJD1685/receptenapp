@@ -17,6 +17,7 @@ import 'importeer_scherm.dart';
 import 'placeholder_screen.dart';
 import 'planner_screen.dart';
 import 'settings_screen.dart';
+import 'wachtwoord_vergeten_scherm.dart';
 import 'scherm.dart';
 
 /// Het hoofdscherm met de navigatiebalk onderin.
@@ -53,6 +54,7 @@ class _AppShellState extends State<AppShell> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _maandelijkseBackup());
     WidgetsBinding.instance.addPostFrameCallback((_) => _openUitnodiging());
     WidgetsBinding.instance.addPostFrameCallback((_) => _openGedeeldRecept());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openHerstel());
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       _importKanaal.setMethodCallHandler((call) async {
         if (call.method == 'gedeeld') await _haalGedeeld();
@@ -94,6 +96,14 @@ class _AppShellState extends State<AppShell> {
     if (uitnodiging == null || context.read<AppState>().sync.verbonden) return;
     _kies(4);
     Navigator.of(context).push(scherm('Synchroniseren', AccountScherm(uitnodiging: uitnodiging)));
+  }
+
+  /// Webapp geopend via de link in een herstelmail: een nieuw wachtwoord kiezen.
+  void _openHerstel() {
+    final link = HerstelLink.uitLink(Uri.base.toString(), standaardServer: standaardServer);
+    if (link == null) return;
+    _kies(4);
+    Navigator.of(context).push(scherm('Nieuw wachtwoord', NieuwWachtwoordScherm(link: link)));
   }
 
   /// Webapp geopend via een deellink: het gedeelde recept tonen.

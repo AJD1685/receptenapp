@@ -68,6 +68,35 @@ class Uitnodiging {
       .toString();
 }
 
+/// De link uit de mail bij een vergeten wachtwoord: `…/receptenapp/?server=…&herstel=<sleutel>`.
+class HerstelLink {
+  const HerstelLink({required this.server, required this.sleutel, this.email = ''});
+  final String server;
+  final String sleutel;
+
+  /// Het e-mailadres uit de sleutel (alleen om te tonen; de server controleert zelf).
+  final String email;
+
+  static HerstelLink? uitLink(String tekst, {required String standaardServer}) {
+    final uri = Uri.tryParse(tekst.trim());
+    final sleutel = uri?.queryParameters['herstel'];
+    if (sleutel == null || sleutel.isEmpty) return null;
+    final server = uri!.queryParameters['server'];
+    var email = '';
+    try {
+      final inhoud = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(sleutel.split('.')[1]))));
+      if (inhoud case {'email': final String e}) email = e;
+    } catch (_) {
+      // Geen leesbare sleutel: de server keurt hem straks af.
+    }
+    return HerstelLink(
+      server: normaliseerServer(server == null || server.isEmpty ? standaardServer : server),
+      sleutel: sleutel,
+      email: email,
+    );
+  }
+}
+
 /// "x.duckdns.org" → "https://x.duckdns.org" (zonder / aan het eind).
 String normaliseerServer(String adres) {
   var a = adres.trim();
@@ -91,6 +120,9 @@ String foutTekst(Object fout) {
         final m = eerste['message'] as String;
         if (m.contains('unique')) return 'Er bestaat al een account met dit e-mailadres.';
         if (m.contains('at least')) return 'Het wachtwoord moet minstens 8 tekens hebben.';
+        if (m.contains('expired token')) {
+          return 'Deze link is verlopen of al gebruikt. Vraag een nieuwe herstelmail aan.';
+        }
         if (m.contains('old password')) return 'Je huidige wachtwoord klopt niet.';
         if (m.contains('email')) return 'Dat e-mailadres klopt niet.';
         return m;
@@ -327,6 +359,15 @@ class SyncDienst extends ChangeNotifier {
     _gaAan();
     notifyListeners();
   }
+
+  /// Wachtwoord vergeten: vraagt de server om een mail met een herstellink.
+  /// De server zegt niet of het adres bestaat.
+  Future<void> vraagHerstel({required String adres, required String email}) =>
+      _maakClient(normaliseerServer(adres), null).collection('users').requestPasswordReset(email.trim());
+
+  /// Stelt het nieuwe wachtwoord in met de link uit de herstelmail.
+  Future<void> herstelWachtwoord(HerstelLink link, {required String nieuw}) =>
+      _maakClient(link.server, null).collection('users').confirmPasswordReset(link.sleutel, nieuw, nieuw);
 
   /// Uitloggen: de recepten blijven op dit apparaat staan.
   Future<void> uitloggen() async {

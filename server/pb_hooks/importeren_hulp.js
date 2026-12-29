@@ -29,13 +29,30 @@ function veiligAdres(url) {
 // De DeepL-sleutel staat in instellingen.json naast pocketbase.exe (alleen leesbaar voor
 // administrators en het systeem); installeer.ps1 zet hem daar. Leeg = vertalen staat uit.
 function deeplSleutel() {
+  const inst = instellingen();
+  return inst ? String(inst.deeplSleutel || "").trim() : "";
+}
+
+function instellingen() {
   const pad = $os.getenv("RECEPTEN_INSTELLINGEN") || __hooks + "/../instellingen.json";
   try {
-    const inst = JSON.parse(toString($os.readFile(pad)).replace(/^\uFEFF/, ""));
-    return String(inst.deeplSleutel || "").trim();
+    return JSON.parse(toString($os.readFile(pad)).replace(/^\uFEFF/, ""));
   } catch (_) {
-    return "";
+    return null;
   }
 }
 
-module.exports = { veiligAdres, deeplSleutel };
+// Het mailadres voor "wachtwoord vergeten"; adres is leeg als mailen uit staat.
+function mailInstellingen() {
+  const inst = instellingen();
+  if (!inst) return null;
+  return {
+    adres: String(inst.mailAdres || "").trim(),
+    wachtwoord: String(inst.mailWachtwoord || ""),
+    host: String(inst.mailServer || "smtp.gmail.com"),
+    poort: Number(inst.mailPoort || 587),
+    domein: String(inst.domein || ""),
+  };
+}
+
+module.exports = { veiligAdres, deeplSleutel, mailInstellingen };

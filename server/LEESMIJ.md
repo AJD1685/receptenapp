@@ -62,6 +62,11 @@ Alles start automatisch als de pc opstart, ook als er niemand is ingelogd.
   sleutel staat alleen in `instellingen.json` op de server. Gratis is 500.000 tekens per
   maand; `installeer.ps1` laat zien hoeveel je al gebruikt hebt. De Android-app vertaalt op
   de telefoon zelf en gebruikt DeepL niet.
+- **Wachtwoord vergeten**: gebruikers vragen in de app zelf een herstelmail aan. De server
+  stuurt die via een (apart) Gmail-adres. Zet daar tweestapsverificatie aan, maak een
+  [app-wachtwoord](https://myaccount.google.com/apppasswords) en vul beide in als
+  `installeer.ps1` erom vraagt (of later: `installeer.ps1 -NieuweMail`). Ze staan alleen op de
+  server. Zonder mailadres herstel je een wachtwoord zelf in het beheerscherm.
 - **Zonder video's**: wil je de 320 MB niet, start dan
   `installeer.ps1 -ZonderVideo`. Websites importeren in de webapp werkt dan nog wel.
 
