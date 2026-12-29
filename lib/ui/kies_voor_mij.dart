@@ -118,7 +118,7 @@ class _KiesVoorMijState extends State<_KiesVoorMij> {
         children: [
           Row(
             children: [
-              Icon(Icons.casino_outlined, color: accent),
+              Icon(Icons.help_outline, color: accent),
               const SizedBox(width: 8),
               const Text('Kies voor mij', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
             ],
@@ -217,7 +217,7 @@ class _KiesVoorMijState extends State<_KiesVoorMij> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               onPressed: passend.isEmpty ? null : () => setState(() => _gekozen = kiesWillekeurig(passend)),
-              icon: const Icon(Icons.casino_outlined),
+              icon: const Icon(Icons.help_outline),
               label: const Text('Kies een recept'),
             ),
           ],

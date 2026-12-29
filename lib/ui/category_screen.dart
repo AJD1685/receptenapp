@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../app_state.dart';
-import 'recipe_edit_screen.dart';
+import 'importeer_scherm.dart' show ImportDoel;
 import 'recipe_widgets.dart';
-import 'scherm.dart';
+import 'toevoeg_knop.dart';
 
 /// Recepten van één categorie, met subcategorieën als keuzechips.
 /// Zonder categorie-id toont het alle recepten.
@@ -28,12 +28,10 @@ class _CategoryScreenState extends State<CategoryScreen> {
     final recepten = id == null ? state.recepten : state.receptenIn(id, subcategorieId: _sub);
 
     return Scaffold(
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Nieuw recept',
-        backgroundColor: state.accent,
-        foregroundColor: Colors.white,
-        onPressed: () => Navigator.of(context).push(scherm('Nieuw recept', RecipeEditScreen(categorieId: id))),
-        child: const Icon(Icons.add),
+      floatingActionButton: ToevoegKnop(
+        accent: state.accent,
+        zwevend: true,
+        doel: id == null ? null : ImportDoel(id, _sub),
       ),
       appBar: AppBar(
         title: Text(titel, style: const TextStyle(fontWeight: FontWeight.w700)),

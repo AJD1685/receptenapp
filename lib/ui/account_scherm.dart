@@ -236,7 +236,8 @@ class _AccountSchermState extends State<AccountScherm> {
               const Padding(
                 padding: EdgeInsets.only(top: 14),
                 child: Text(
-                  'Nog geen account? Vraag de beheerder om een uitnodigingscode.',
+                  'Nog geen account? Vraag de beheerder om een uitnodigingscode.\n'
+                  'Wachtwoord vergeten? De beheerder kan een nieuw wachtwoord voor je instellen.',
                   style: TextStyle(color: gedempt, fontSize: 13.5),
                 ),
               ),

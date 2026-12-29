@@ -27,39 +27,6 @@ class SettingsScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
         children: [
           if (beginschermKnopTonen) ...[const _Kop('Op je beginscherm'), BeginschermKnop(accent: accent)],
-          const _Kop('Accentkleur'),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              for (var i = 0; i < accentKleuren.length; i++)
-                Semantics(
-                  button: true,
-                  selected: i == state.accentIndex,
-                  label: accentKleuren[i].naam,
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: () => state.kiesAccent(i),
-                    child: Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: accentKleuren[i].kleur,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: i == state.accentIndex ? inkt : Colors.transparent,
-                          width: 3,
-                          strokeAlign: BorderSide.strokeAlignOutside,
-                        ),
-                      ),
-                      child: i == state.accentIndex ? const Icon(Icons.check, color: Colors.white) : null,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(accentKleuren[state.accentIndex].naam, style: const TextStyle(color: gedempt)),
           const _Kop('Categorieën'),
           _Tegel(
             icoon: Icons.category_outlined,
@@ -164,6 +131,39 @@ class SettingsScreen extends StatelessWidget {
               );
             },
           ),
+          const _Kop('Accentkleur'),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (var i = 0; i < accentKleuren.length; i++)
+                Semantics(
+                  button: true,
+                  selected: i == state.accentIndex,
+                  label: accentKleuren[i].naam,
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => state.kiesAccent(i),
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: accentKleuren[i].kleur,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: i == state.accentIndex ? inkt : Colors.transparent,
+                          width: 3,
+                          strokeAlign: BorderSide.strokeAlignOutside,
+                        ),
+                      ),
+                      child: i == state.accentIndex ? const Icon(Icons.check, color: Colors.white) : null,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(accentKleuren[state.accentIndex].naam, style: const TextStyle(color: gedempt)),
           const SizedBox(height: 24),
           Center(
             child: Text('Recepten · versie $appVersie', style: TextStyle(color: gedempt, fontSize: 12)),

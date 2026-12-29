@@ -72,11 +72,17 @@ jobs:
           <title>Recepten voor Android</title>
           <style>body{font-family:system-ui,sans-serif;max-width:480px;margin:40px auto;padding:0 20px;color:#1B1F23}
           a.knop{display:block;text-align:center;background:#0E7C7B;color:#fff;padding:16px;border-radius:14px;text-decoration:none;font-weight:600;font-size:18px}
-          p{line-height:1.5;color:#5F6B76}</style></head>
+          p,li{line-height:1.5;color:#5F6B76}li{margin:8px 0}ol{padding-left:22px}</style></head>
           <body><h1>Recepten</h1>
           <p>Nieuwste versie voor Android.</p>
           <a class="knop" href="../recepten.apk">Download de app (APK)</a>
-          <p>Open het bestand na het downloaden en kies <b>Installeren</b>. Een nieuwe versie installeert over de oude heen; je recepten blijven bewaard.</p>
+          <ol>
+          <li>Tik op <b>Download de app</b> en open het bestand als het klaar is.</li>
+          <li>Vraagt Android om toestemming? Tik op <b>Instellingen</b>, zet <b>Toestaan van deze bron</b> aan en ga terug.</li>
+          <li>Tik op <b>Installeren</b>.</li>
+          </ol>
+          <p>Android waarschuwt omdat de app niet uit de Play Store komt.</p>
+          <p>Een nieuwe versie installeert over de oude heen; je recepten blijven bewaard.</p>
           </body></html>
           HTML
           sed -i "s/Nieuwste versie voor Android./Versie ${{ github.run_number }} voor Android, gebouwd op $(date +'%d-%m-%Y %H:%M')./" build/web/android/index.html

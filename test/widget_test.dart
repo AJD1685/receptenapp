@@ -55,6 +55,10 @@ void main() {
     final state = await _start(tester);
     await tester.tap(find.text('Instellingen'));
     await tester.pumpAndSettle();
+    // De accentkleur staat onderaan.
+    await tester.scrollUntilVisible(find.text('Accentkleur'), 300, scrollable: find.byType(Scrollable).last);
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -600));
+    await tester.pumpAndSettle();
     await tester.tap(find.bySemanticsLabel('Framboos'));
     await tester.pumpAndSettle();
     expect(state.accentIndex, 5);
@@ -113,6 +117,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Pasta puttanesca extra'), findsOneWidget);
     expect(find.text('Bewerken'), findsNothing);
+  });
+
+  testWidgets('importeren vanuit een categorie komt in die categorie', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(420, 2400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final state = await _start(tester);
+    await tester.tap(find.text('Slowcooker'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Recept toevoegen').last);
+    await tester.pumpAndSettle();
+    for (final keuze in ['Nieuw recept', 'Van een website of social media', 'Foto van een recept', 'PDF']) {
+      expect(find.text(keuze), findsOneWidget);
+    }
+    await tester.tap(find.text('Tekst plakken'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextField).last,
+      'Pannenkoeken met stroop\n\nIngrediënten:\n250 g bloem\n500 ml melk\n\nBereiding:\n1. Klop het beslag.\n2. Bak de pannenkoeken.',
+    );
+    await tester.pump();
+    await tester.tap(find.text('Herkennen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Opslaan'));
+    await tester.pumpAndSettle();
+    final r = state.recepten.firstWhere((r) => r.naam == 'Pannenkoeken met stroop');
+    expect(state.categorie(r.categorieId)?.naam, 'Slowcooker');
   });
 
   testWidgets('nieuw recept via het plusje', (tester) async {

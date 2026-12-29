@@ -53,13 +53,21 @@ class _StapRegel {
 /// Recept toevoegen of bewerken: foto, naam, categorie, tijden,
 /// ingrediënten, bereidingsstappen, "Lekker erbij" en bron.
 class RecipeEditScreen extends StatefulWidget {
-  const RecipeEditScreen({super.key, this.recept, this.categorieId, this.voorstel, this.voorstelFoto});
+  const RecipeEditScreen({
+    super.key,
+    this.recept,
+    this.categorieId,
+    this.subcategorieId,
+    this.voorstel,
+    this.voorstelFoto,
+  });
 
   /// Het recept om te bewerken; null voor een nieuw recept.
   final Recipe? recept;
 
   /// Voorgekozen categorie bij een nieuw recept.
   final String? categorieId;
+  final String? subcategorieId;
 
   /// Een geïmporteerd recept om te controleren; wordt een nieuw recept.
   final Recipe? voorstel;
@@ -100,7 +108,7 @@ class _RecipeEditScreenState extends State<RecipeEditScreen> {
     _bron = TextEditingController(text: r?.bron ?? '');
     final hoofd = _state.hoofdcategorieen;
     _categorie = r?.categorieId ?? widget.categorieId ?? (hoofd.isEmpty ? '' : hoofd.first.id);
-    _sub = r?.subcategorieId;
+    _sub = r == null ? widget.subcategorieId : r.subcategorieId;
     _ingredienten = [for (final i in r?.ingredienten ?? const <Ingredient>[]) _IngRegel(i)];
     if (_ingredienten.isEmpty) _ingredienten = [_IngRegel(), _IngRegel(), _IngRegel()];
     _stappen = [for (final s in r?.stappen ?? const <String>[]) _StapRegel(s)];

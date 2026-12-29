@@ -33,7 +33,7 @@ class PlannerScreen extends StatelessWidget {
             child: FilledButton.tonalIcon(
               style: FilledButton.styleFrom(backgroundColor: zacht(accent), foregroundColor: accent),
               onPressed: () => kiesVoorMij(context),
-              icon: const Icon(Icons.casino_outlined, size: 20),
+              icon: const Icon(Icons.help_outline, size: 20),
               label: const Text('Kies voor mij'),
             ),
           ),
@@ -70,7 +70,7 @@ class PlannerScreen extends StatelessWidget {
                         ),
                         IconButton(
                           tooltip: 'Laat de app kiezen voor $hoofd',
-                          icon: Icon(Icons.casino_outlined, color: accent),
+                          icon: Icon(Icons.help_outline, color: accent),
                           onPressed: () => kiesVoorMij(context, dag: dag),
                         ),
                         IconButton(

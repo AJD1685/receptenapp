@@ -10,19 +10,9 @@ import 'recipe_detail_screen.dart' show datumTekst;
 import 'backup_acties.dart';
 import 'categorie_icoon.dart';
 import 'category_screen.dart';
-import 'importeer_scherm.dart';
-import 'recipe_edit_screen.dart';
 import 'recipe_widgets.dart';
 import 'scherm.dart';
-
-/// De keuzes onder het plusje, met de fase waarin ze werken.
-const _toevoegMenu = <(String, IconData, ImportSoort?)>[
-  ('Nieuw recept', Icons.edit_note, null),
-  ('Van een website of social media', Icons.language, ImportSoort.link),
-  ('Tekst plakken', Icons.notes, ImportSoort.tekst),
-  ('Foto van een recept', Icons.photo_camera_outlined, ImportSoort.foto),
-  ('PDF', Icons.picture_as_pdf_outlined, ImportSoort.pdf),
-];
+import 'toevoeg_knop.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -73,39 +63,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: -0.4),
                   ),
                 ),
-                PopupMenuButton<int>(
-                  tooltip: 'Recept toevoegen',
-                  position: PopupMenuPosition.under,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  color: Colors.white,
-                  onSelected: (i) {
-                    final soort = _toevoegMenu[i].$3;
-                    if (soort == null) {
-                      Navigator.of(context).push(scherm('Nieuw recept', const RecipeEditScreen()));
-                    } else {
-                      startImport(context, soort);
-                    }
-                  },
-                  itemBuilder: (_) => [
-                    for (var i = 0; i < _toevoegMenu.length; i++)
-                      PopupMenuItem(
-                        value: i,
-                        child: Row(
-                          children: [
-                            Icon(_toevoegMenu[i].$2, color: accent, size: 20),
-                            const SizedBox(width: 12),
-                            Flexible(child: Text(_toevoegMenu[i].$1, overflow: TextOverflow.ellipsis)),
-                          ],
-                        ),
-                      ),
-                  ],
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(14)),
-                    child: const Icon(Icons.add, color: Colors.white),
-                  ),
-                ),
+                ToevoegKnop(accent: accent),
               ],
             ),
             const SizedBox(height: 16),

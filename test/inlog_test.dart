@@ -17,13 +17,30 @@ String _token(String naam, Duration geldig) {
 class _Server {
   var vernieuwd = 0;
   var vernieuwStatus = 200;
+  var wachtwoord = 'geheim';
 
   http.Client client() => MockClient((q) async {
     http.Response json(Object o, [int status = 200]) =>
         http.Response(jsonEncode(o), status, headers: {'content-type': 'application/json'});
     final pad = q.url.path;
     const gebruiker = {'id': 'u1', 'collectionName': 'users', 'email': 'test@voorbeeld.nl'};
+    if (q.method == 'PATCH' && pad.endsWith('/users/records/u1')) {
+      final b = jsonDecode(q.body) as Map;
+      if (b['oldPassword'] != wachtwoord) {
+        return json({
+          'message': 'Failed to update record.',
+          'data': {
+            'oldPassword': {'code': 'x', 'message': 'Missing or invalid old password.'},
+          },
+        }, 400);
+      }
+      wachtwoord = b['password'] as String;
+      return json(gebruiker);
+    }
     if (pad.endsWith('/auth-with-password')) {
+      if ((jsonDecode(q.body) as Map)['password'] != wachtwoord) {
+        return json({'message': 'Failed to authenticate.', 'data': <String, Object>{}}, 400);
+      }
       return json({'token': _token('eerste', const Duration(days: 7)), 'record': gebruiker});
     }
     if (pad.endsWith('/auth-refresh')) {
@@ -121,6 +138,25 @@ void main() {
     server.vernieuwStatus = 500;
     await klaar(a);
     expect(server.vernieuwd, 1);
+    expect(a.verbonden, isTrue);
+    expect(a.laatsteFout, isNull);
+  });
+
+  test('wachtwoord wijzigen: daarna nog ingelogd', () async {
+    final a = await start();
+    await inloggen(a);
+    await klaar(a);
+    Object? fout;
+    try {
+      await a.wijzigWachtwoord(oud: 'verkeerd', nieuw: 'nieuw-geheim');
+    } catch (e) {
+      fout = e;
+    }
+    expect(foutTekst(fout!), 'Je huidige wachtwoord klopt niet.');
+    expect(a.verbonden, isTrue);
+    await a.wijzigWachtwoord(oud: 'geheim', nieuw: 'nieuw-geheim');
+    await klaar(a);
+    expect(server.wachtwoord, 'nieuw-geheim');
     expect(a.verbonden, isTrue);
     expect(a.laatsteFout, isNull);
   });

@@ -20,17 +20,24 @@ import 'scherm.dart';
 
 enum ImportSoort { link, tekst, foto, pdf }
 
+/// De categorie waarin een import terechtkomt (het plusje binnen een categorie).
+class ImportDoel {
+  const ImportDoel(this.categorieId, [this.subcategorieId]);
+  final String categorieId;
+  final String? subcategorieId;
+}
+
 Importeur _importeur(BuildContext context) =>
     Importeur(context.read<AppState>().sync, paginaViaBrowser: kIsWeb ? null : paginaViaOnzichtbareBrowser);
 
 /// Begint een import vanuit het plusmenu.
-Future<void> startImport(BuildContext context, ImportSoort soort) async {
+Future<void> startImport(BuildContext context, ImportSoort soort, {ImportDoel? doel}) async {
   switch (soort) {
     case ImportSoort.link:
       final link = await _vraagLink(context);
-      if (link != null && context.mounted) await importeerLink(context, link);
+      if (link != null && context.mounted) await importeerLink(context, link, doel: doel);
     case ImportSoort.tekst:
-      await Navigator.of(context).push(scherm('Recept uit tekst', const _TekstScherm()));
+      await Navigator.of(context).push(scherm('Recept uit tekst', _TekstScherm(doel: doel)));
     case ImportSoort.foto:
       if (!kanFotosLezen && context.read<AppState>().sync.sleutel == null) {
         return _melding(context, '$inloggenVoorFotos Tekst plakken kan altijd.');
@@ -40,7 +47,7 @@ Future<void> startImport(BuildContext context, ImportSoort soort) async {
       if (bron == null || !context.mounted) return;
       final foto = await ImagePicker().pickImage(source: bron, maxWidth: 2400, maxHeight: 2400);
       if (foto == null || !context.mounted) return;
-      await importeerFoto(context, foto.path, lees: foto.readAsBytes, naam: foto.name);
+      await importeerFoto(context, foto.path, lees: foto.readAsBytes, naam: foto.name, doel: doel);
     case ImportSoort.pdf:
       if (!kanFotosLezen && context.read<AppState>().sync.sleutel == null) {
         return _melding(context, '$inloggenVoorFotos Tekst plakken kan altijd.');
@@ -52,27 +59,48 @@ Future<void> startImport(BuildContext context, ImportSoort soort) async {
       );
       final bestand = keuze.firstOrNull;
       if (bestand == null || !context.mounted) return;
-      await importeerPdf(context, bestand.path ?? '', lees: bestand.readAsBytes, naam: bestand.name);
+      await importeerPdf(context, bestand.path ?? '', lees: bestand.readAsBytes, naam: bestand.name, doel: doel);
   }
 }
 
-Future<void> importeerLink(BuildContext context, String link) =>
-    _metVoortgang(context, (voortgang) => _importeur(context).vanLink(link, voortgang: voortgang));
+Future<void> importeerLink(BuildContext context, String link, {ImportDoel? doel}) =>
+    _metVoortgang(context, (voortgang) => _importeur(context).vanLink(link, voortgang: voortgang), doel: doel);
 
-Future<void> importeerTekst(BuildContext context, String tekst, {bool vervang = false, String bron = ''}) =>
-    _metVoortgang(context, (_) async => _importeur(context).vanTekst(tekst, bron: bron), vervang: vervang);
+Future<void> importeerTekst(
+  BuildContext context,
+  String tekst, {
+  bool vervang = false,
+  String bron = '',
+  ImportDoel? doel,
+}) => _metVoortgang(
+  context,
+  (_) async => _importeur(context).vanTekst(tekst, bron: bron),
+  vervang: vervang,
+  doel: doel,
+);
 
-Future<void> importeerFoto(BuildContext context, String pad, {Future<Uint8List> Function()? lees, String? naam}) =>
-    _metVoortgang(context, (voortgang) {
-      voortgang('Tekst op de foto lezen…');
-      return _importeur(context).vanFoto(pad, lees: lees, naam: naam ?? 'foto.jpg');
-    });
+Future<void> importeerFoto(
+  BuildContext context,
+  String pad, {
+  Future<Uint8List> Function()? lees,
+  String? naam,
+  ImportDoel? doel,
+}) => _metVoortgang(context, (voortgang) {
+  voortgang('Tekst op de foto lezen…');
+  return _importeur(context).vanFoto(pad, lees: lees, naam: naam ?? 'foto.jpg');
+}, doel: doel);
 
-Future<void> importeerPdf(BuildContext context, String pad, {Future<Uint8List> Function()? lees, String? naam}) =>
-    _metVoortgang(
-      context,
-      (voortgang) => _importeur(context).vanPdf(pad, voortgang: voortgang, lees: lees, naam: naam ?? 'recept.pdf'),
-    );
+Future<void> importeerPdf(
+  BuildContext context,
+  String pad, {
+  Future<Uint8List> Function()? lees,
+  String? naam,
+  ImportDoel? doel,
+}) => _metVoortgang(
+  context,
+  (voortgang) => _importeur(context).vanPdf(pad, voortgang: voortgang, lees: lees, naam: naam ?? 'recept.pdf'),
+  doel: doel,
+);
 
 /// Iets dat vanuit een andere app is gedeeld: een link, tekst, foto of PDF.
 Future<void> importeerGedeeld(BuildContext context, Map<String, String?> gedeeld) async {
@@ -104,6 +132,7 @@ Future<void> _metVoortgang(
   BuildContext context,
   Future<ImportResultaat> Function(void Function(String)) werk, {
   bool vervang = false,
+  ImportDoel? doel,
 }) async {
   final tekst = ValueNotifier('Bezig…');
   final importeur = _importeur(context);
@@ -162,7 +191,7 @@ Future<void> _metVoortgang(
         ],
       ),
     );
-    if (plakken == true) await nav.push(scherm('Recept uit tekst', _TekstScherm(bron: geweigerd)));
+    if (plakken == true) await nav.push(scherm('Recept uit tekst', _TekstScherm(bron: geweigerd, doel: doel)));
     return;
   }
   if (fout != null) {
@@ -177,7 +206,7 @@ Future<void> _metVoortgang(
     return;
   }
   final state = context.read<AppState>();
-  final recept = _alsRecept(resultaat!.concept, state);
+  final recept = _alsRecept(resultaat!.concept, state, doel);
   if (resultaat.melding != null) _melding(context, resultaat.melding!);
   final route = scherm<void>('Recept controleren', RecipeEditScreen(voorstel: recept, voorstelFoto: resultaat.foto));
   await (vervang ? nav.pushReplacement(route) : nav.push(route));
@@ -218,9 +247,14 @@ Future<ImportResultaat> _inNederlands(ImportResultaat r, void Function(String) v
   }
 }
 
-/// Maakt een recept van het concept, met een gegokte categorie.
-Recipe _alsRecept(Concept c, AppState state) {
-  final (categorie, sub) = raadCategorie(c, state.categorieen);
+/// Maakt een recept van het concept, in de categorie van [doel] of anders een gegokte.
+Recipe _alsRecept(Concept c, AppState state, ImportDoel? doel) {
+  var (categorie, sub) = raadCategorie(c, state.categorieen);
+  if (doel != null) {
+    // De gegokte subcategorie blijft alleen staan als die bij deze categorie hoort.
+    sub = doel.subcategorieId ?? (categorie == doel.categorieId ? sub : null);
+    categorie = doel.categorieId;
+  }
   return Recipe(
     naam: c.naam,
     categorieId: categorie,
@@ -372,7 +406,8 @@ Future<ImageSource?> _kiesFotoBron(BuildContext context) => showModalBottomSheet
 );
 
 class _TekstScherm extends StatefulWidget {
-  const _TekstScherm({this.bron = ''});
+  const _TekstScherm({this.bron = '', this.doel});
+  final ImportDoel? doel;
 
   /// De link van het recept (als een site de app weigerde); komt in het veld Bron.
   final String bron;
@@ -446,7 +481,8 @@ class _TekstSchermState extends State<_TekstScherm> {
                     style: FilledButton.styleFrom(backgroundColor: accent),
                     onPressed: _tekst.text.trim().isEmpty
                         ? null
-                        : () => importeerTekst(context, _tekst.text, vervang: true, bron: widget.bron),
+                        : () =>
+                              importeerTekst(context, _tekst.text, vervang: true, bron: widget.bron, doel: widget.doel),
                     icon: const Icon(Icons.auto_awesome),
                     label: const Text('Herkennen'),
                   ),

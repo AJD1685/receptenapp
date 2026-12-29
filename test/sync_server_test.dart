@@ -131,6 +131,40 @@ void main() {
     timeout: const Timeout(Duration(minutes: 2)),
   );
 
+  test(
+    'wachtwoord wijzigen: dit apparaat blijft ingelogd, het andere niet',
+    () async {
+      const nieuw = 'ander-wachtwoord-2';
+      final a = await _Apparaat.nieuw();
+      final b = await _Apparaat.nieuw();
+      for (final x in [a, b]) {
+        await _rust();
+        await x.sync.inloggen(adres: _server!, email: email, wachtwoord: ww);
+        await x.sync.synchroniseer();
+      }
+      Object? fout;
+      try {
+        await a.sync.wijzigWachtwoord(oud: 'klopt-niet-123', nieuw: nieuw);
+      } catch (e) {
+        fout = e;
+      }
+      expect(foutTekst(fout!), 'Je huidige wachtwoord klopt niet.');
+      await _rust();
+      await a.sync.wijzigWachtwoord(oud: ww, nieuw: nieuw);
+      await a.sync.synchroniseer();
+      expect(a.sync.verbonden, isTrue);
+      expect(a.sync.laatsteFout, isNull);
+      await b.sync.synchroniseer();
+      expect(b.sync.laatsteFout, isNotNull);
+      expect(b.sync.verbonden, isFalse);
+      // Weer terug, voor de andere tests.
+      await _rust();
+      await a.sync.wijzigWachtwoord(oud: nieuw, nieuw: ww);
+    },
+    skip: overslaan,
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
+
   test('foutmeldingen in het Nederlands', () async {
     final d = await _Apparaat.nieuw();
     Object? fout;

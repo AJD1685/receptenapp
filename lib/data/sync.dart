@@ -91,6 +91,7 @@ String foutTekst(Object fout) {
         final m = eerste['message'] as String;
         if (m.contains('unique')) return 'Er bestaat al een account met dit e-mailadres.';
         if (m.contains('at least')) return 'Het wachtwoord moet minstens 8 tekens hebben.';
+        if (m.contains('old password')) return 'Je huidige wachtwoord klopt niet.';
         if (m.contains('email')) return 'Dat e-mailadres klopt niet.';
         return m;
       }
@@ -124,6 +125,7 @@ class SyncDienst extends ChangeNotifier {
   Timer? _periodiek;
   UnsubscribeFunc? _stopRealtime;
   Future<void>? _lopend;
+  bool _wisselt = false;
   bool _nogEenKeer = false;
 
   bool get verbonden => _pb?.authStore.isValid ?? false;
@@ -306,6 +308,26 @@ class SyncDienst extends ChangeNotifier {
     return 1;
   }
 
+  /// Nieuw wachtwoord instellen. De server trekt daarmee alle oude inlogsleutels in,
+  /// dus dit apparaat logt meteen opnieuw in; andere apparaten moeten dat zelf doen.
+  Future<void> wijzigWachtwoord({required String oud, required String nieuw}) async {
+    final pb = _pb;
+    if (pb == null || !verbonden) throw StateError('Niet ingelogd');
+    final adres = email;
+    _wisselt = true; // Niet synchroniseren met een ingetrokken sleutel.
+    try {
+      await _lopend;
+      await pb
+          .collection('users')
+          .update(pb.authStore.record!.id, body: {'oldPassword': oud, 'password': nieuw, 'passwordConfirm': nieuw});
+      await pb.collection('users').authWithPassword(adres, nieuw);
+    } finally {
+      _wisselt = false;
+    }
+    _gaAan();
+    notifyListeners();
+  }
+
   /// Uitloggen: de recepten blijven op dit apparaat staan.
   Future<void> uitloggen() async {
     _periodiek?.cancel();
@@ -371,7 +393,7 @@ class SyncDienst extends ChangeNotifier {
 
   /// Haalt wijzigingen op en verstuurt de eigen wijzigingen. Veilig om vaak aan te roepen.
   Future<void> synchroniseer() {
-    if (!verbonden) return Future.value();
+    if (!verbonden || _wisselt) return Future.value();
     if (_lopend != null) {
       _nogEenKeer = true;
       return _lopend!;
@@ -414,7 +436,13 @@ class SyncDienst extends ChangeNotifier {
           sort: 'updated',
           filter: laatste == null ? null : pb.filter('updated >= {:t}', {'t': laatste}),
         );
-    if (items.isEmpty) return;
+    if (items.isEmpty) {
+      // Het laatst opgehaalde item hoort er altijd weer bij te zitten. Niets terug betekent
+      // meestal dat de inlogsleutel is ingetrokken (wachtwoord gewijzigd): de server geeft dan
+      // een lege lijst in plaats van een fout. Vernieuwen geeft in dat geval wel een 401.
+      if (laatste != null) await pb.collection('users').authRefresh();
+      return;
+    }
 
     // Foto's eerst downloaden (buiten de database-transactie).
     final fotoBytes = <String, String>{};

@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../versie.dart';
 import 'account_scherm.dart';
 import 'scherm.dart';
+import 'wachtwoord_scherm.dart';
 
 /// Het blok "Synchroniseren" in Instellingen.
 class SyncInstellingen extends StatelessWidget {
@@ -100,6 +101,12 @@ class SyncInstellingen extends StatelessWidget {
                     accent: accent,
                     onTap: () => _nodigUit(context, sync),
                   ),
+                _Knop(
+                  tekst: 'Wachtwoord wijzigen',
+                  icoon: Icons.lock_reset,
+                  accent: accent,
+                  onTap: () => Navigator.of(context).push(scherm('Wachtwoord wijzigen', const WachtwoordScherm())),
+                ),
                 _Knop(tekst: 'Uitloggen', icoon: Icons.logout, accent: accent, onTap: () => _uitloggen(context, sync)),
               ],
             ),
@@ -130,11 +137,14 @@ class SyncInstellingen extends StatelessWidget {
     final code = uitnodiging.leesbaar;
     final link = uitnodiging.alsLink(webAppAdres, standaardServer: standaardServer);
     final bericht =
-        'Je bent uitgenodigd voor de Recepten-app!\n\n'
-        'Uitnodigingscode: $code\n\n'
-        'Open de app, ga naar Instellingen → Synchroniseren → Account maken en vul de code in. '
-        'Of open deze link: $link\n\n'
-        'De code werkt één keer en is 7 dagen geldig.';
+        'Je bent uitgenodigd voor Recepten, een app om recepten te bewaren, te plannen en te koken!\n\n'
+        'Open deze link en maak een account. De code is al ingevuld:\n$link\n\n'
+        'De uitnodiging werkt één keer en is 7 dagen geldig. Daarna open je Recepten altijd via:\n$webAppAdres\n\n'
+        'Wil je Recepten als app op je telefoon?\n'
+        '• iPhone: tik in de webapp bij Instellingen op "Op beginscherm zetten".\n'
+        '• Android: download de app via ${webAppAdres}android/\n\n'
+        'Log in de app in met hetzelfde account. Heb je nog geen account gemaakt? '
+        'Dan kan dat ook in de app, met deze code: $code';
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
